@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equilíbrio — Laboratório PIPA (6º Ano)</title>
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .hex-board {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin: 12px 0;
+      padding: 16px 8px;
+      background: #f8fafc;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      overflow-x: auto;
+    }
+    .hex-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+    .hex-cell {
+      width: 82px;
+      height: 86px;
+      background: #e2e8f0;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.16s, background 0.16s, filter 0.16s;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: #475569;
+      position: relative;
+      user-select: none;
+    }
+    .hex-cell.empty:hover { background: #bfdbfe; transform: scale(1.06); }
+    .hex-cell.xray-v { background: #fef08a !important; }
+    .hex-cell.xray-l { background: #bbf7d0 !important; }
+    .hex-cell.xray-r { background: #fed7aa !important; }
+    .hex-cell.xray-center { background: #93c5fd !important; transform: scale(1.07); }
+    .hex-cell.radar-focus {
+      background: #fde047 !important;
+      transform: scale(1.09);
+      filter: drop-shadow(0 0 8px rgba(234, 179, 8, 0.85));
+    }
+    .hex-cell.filled { background: #1e293b; color: #fff; cursor: default; }
+    .hex-cell.filled.owner-p { background: #0f172a; }
+    .hex-cell.filled.owner-c { background: #312e81; }
+    .hex-cell.line-complete {
+      box-shadow: inset 0 0 0 3px #facc15;
+      background: linear-gradient(180deg, #1e3a8a 0%, #0f172a 100%);
+    }
+    .hex-cell.chain-wave {
+      animation: chainWavePulse 0.65s ease;
+    }
+    @keyframes chainWavePulse {
+      0% { transform: scale(1); filter: brightness(1); }
+      45% { transform: scale(1.13); filter: brightness(1.45); background: #d97706; }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    .owner-dot {
+      position: absolute;
+      bottom: 6px;
+      font-size: 0.56rem;
+      font-weight: 800;
+      padding: 0 5px;
+      border-radius: 999px;
+      opacity: 0.88;
+    }
+    .owner-dot.p { background: #2563eb; color: #fff; }
+    .owner-dot.c { background: #9333ea; color: #fff; }
+
+    .cell-chain-hint {
+      font-size: 0.66rem;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 999px;
+      line-height: 1.1;
+    }
+    .cell-chain-hint.triple { background: #dc2626; color: #fff; }
+    .cell-chain-hint.double { background: #d97706; color: #fff; }
+    .cell-chain-hint.single { background: #16a34a; color: #fff; }
+    .cell-chain-hint.primed { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+
+    .hex-values {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.12;
+      margin-bottom: 4px;
+    }
+    .val-v { color: #fde047; font-size: 0.96rem; }
+    .val-diags { display: flex; gap: 10px; font-size: 0.88rem; }
+    .val-l { color: #86efac; }
+    .val-r { color: #fdba74; }
+
+    .current-tile-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      background: #eff6ff;
+      border: 2px solid #3b82f6;
+      padding: 12px;
+      border-radius: 12px;
+    }
+    .xray-panel {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      border: 1.5px solid #94a3b8;
+      font-size: 0.88rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 8px;
+    }
+    .xray-item {
+      background: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+    }
+    .xray-preview-banner {
+      grid-column: 1 / -1;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      background: #e0f2fe;
+      border: 1.5px solid #38bdf8;
+      color: #0c4a6e;
+    }
+    .xray-preview-banner.hot {
+      background: linear-gradient(135deg, #fef08a 0%, #fed7aa 100%);
+      border-color: #f59e0b;
+      color: #78350f;
+    }
+
+    /* =========================================================
+       PAINEL REAÇÃO EM CADEIA DE MÚLTIPLOS — 6º ANO
+       ========================================================= */
+    .chain-panel {
+      margin-top: 14px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      color: #f8fafc;
+      border: 2px solid #f59e0b;
+      padding: 14px 16px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+    }
+    .chain-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .chain-title {
+      font-size: 1.03rem;
+      font-weight: 800;
+      color: #fde047;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chain-medals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chain-medal {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(148,163,184,0.4);
+      color: #cbd5e1;
+      transition: 0.25s;
+    }
+    .chain-medal.earned {
+      background: linear-gradient(135deg, #fef08a, #f59e0b);
+      color: #451a03;
+      border-color: #fde047;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+    }
+    .chain-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 12px;
+    }
+    .chain-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .radar-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+    }
+    .radar-chip {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1.5px solid #38bdf8;
+      color: #e0f2fe;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: 0.15s;
+    }
+    .radar-chip:hover {
+      background: #0284c7;
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .radar-chip.hot2 {
+      border-color: #f59e0b;
+      color: #fde047;
+    }
+    .radar-chip.hot3 {
+      border-color: #f87171;
+      color: #fecaca;
+    }
+    .chain-log-item {
+      padding: 5px 8px;
+      border-radius: 8px;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      background: rgba(255,255,255,0.06);
+      border-left: 3px solid #38bdf8;
+    }
+    .chain-log-item.c2 {
+      border-left-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.14);
+    }
+    .chain-log-item.c3 {
+      border-left-color: #ef4444;
+      background: rgba(239, 68, 68, 0.18);
+    }
+    .chain-quiz-bar {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #475569;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .chain-btn {
+      background: #d97706;
+      color: #fff;
+      border: 1.5px solid #fbbf24;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .chain-btn:hover { background: #b45309; }
+    .chain-quiz-box {
+      margin-top: 10px;
+      background: #1e293b;
+      border: 1.5px solid #fbbf24;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: none;
+      font-size: 0.85rem;
+    }
+    .chain-quiz-box.open { display: block; }
+    .chain-quiz-box input {
+      width: 84px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 2px solid #38bdf8;
+      background: #0f172a;
+      color: #fff;
+      font-weight: 800;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+    @media (max-width: 640px) {
+      .hex-board { padding: 10px 2px; gap: 4px; }
+      .hex-row { gap: 4px; }
+      .hex-cell { width: 60px; height: 64px; font-size: 0.72rem; }
+      .val-v { font-size: 0.82rem; }
+      .val-diags { gap: 6px; font-size: 0.76rem; }
+      .cell-chain-hint { font-size: 0.56rem; padding: 1px 3px; }
+    }
+    .cell-hint-toggle { margin-left: auto; }
+  </style>
+</head>
+<body>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>⬡ Equilíbrio (Mind Lab Digital)</h1>
+        <span>6º Ano • Múltiplos, Soma de Parcelas Iguais e Reação em Cadeia de Múltiplos</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Nova Partida</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box">
+      <strong>Conceito Matemático (Múltiplos & Reação em Cadeia):</strong> Cada linha completa de números iguais vale o múltiplo <strong>(casas × valor)</strong>. Se você fechar <strong>2 linhas na mesma jogada</strong>, dispara uma <strong>⚡ Reação Dupla (2×)</strong> que dobra os pontos dessas linhas; se fechar as <strong>3 linhas juntas</strong>, dispara uma <strong>💥 Super Reação Tripla (3×)</strong>!
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como Jogar — Equilíbrio</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> Somar mais pontos que a IA ao longo das 19 jogadas fechando linhas homogêneas e detonando <strong>Reações em Cadeia</strong>.</li>
+        <li><strong>Passo 1 (Os 3 Eixos):</strong> Cada peça mostra <strong>3 valores</strong>: 🟡 <strong>Vertical</strong> (topo), 🟢 <strong>Diagonal ↗</strong> (esquerda) e 🟠 <strong>Diagonal ↖</strong> (direita).</li>
+        <li><strong>Passo 2 (Raio-X & Radar de Interseções):</strong> Passe o cursor sobre uma casa vazia (ou clique em um alvo no <em>Radar de Reação em Cadeia</em>) para inspecionar os 3 eixos antes de encaixar a peça.</li>
+        <li><strong>Passo 3 (Multiplicador de Cadeia):</strong> Fechar <strong>1 linha</strong> vale <strong>1×</strong> o múltiplo (<em>N × V</em>); fechar <strong>2 linhas juntas</strong> vale <strong>2× (dobro)</strong>; fechar <strong>3 linhas juntas</strong> vale <strong>3× (triplo)</strong>!</li>
+      </ol>
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:14px;margin-bottom:12px;flex-wrap:wrap;">
+      <div class="badge badge-6" style="font-size:0.96rem;padding:8px 14px;">🧑‍🎓 Você: <span id="pScore">0</span> pts (<span id="pLines">0</span> linhas)</div>
+      <div class="badge badge-both" style="font-size:0.96rem;padding:8px 14px;">🤖 Computador (IA): <span id="cScore">0</span> pts (<span id="cLines">0</span> linhas)</div>
+      <div class="badge badge-7" style="font-size:0.96rem;padding:8px 14px;">Casas vazias: <span id="remCells">19</span></div>
+    </div>
+
+    <div class="status-wrap">
+      <div class="status-banner" id="statusBanner">Sua vez! Aponte ou clique em uma casa vazia para encaixar sua peça.</div>
+      <button type="button" class="btn-speak-status" onclick="speakElement('statusBanner')" title="Ouvir mensagem atual">🔊 Ouvir</button>
+    </div>
+
+    <div class="panel">
+      <div class="current-tile-box">
+        <div>
+          <strong>Peça da Rodada:</strong><br/>
+          <small style="color:#475569;">🟡 Vertical &nbsp;|&nbsp; 🟢 Diag ↗ &nbsp;|&nbsp; 🟠 Diag ↖</small>
+        </div>
+        <div class="hex-cell filled" style="cursor:default;width:86px;height:90px;" id="activeTilePreview"></div>
+        <button type="button" class="btn btn-outline cell-hint-toggle" id="btnCellHints" style="padding:6px 10px;font-size:0.78rem;" onclick="toggleCellHints()">🔍 Conferir pontos possíveis</button>
+      </div>
+
+
+      <div class="hex-board" id="hexBoard"></div>
+      <div class="xray-panel" id="xrayPanel">
+        <div class="xray-item">🟡 <strong>Eixo Vertical:</strong> passe o cursor sobre uma casa vazia para inspecionar.</div>
+        <div class="xray-item">🟢 <strong>Diagonal ↗:</strong> verifica se os números combinam.</div>
+        <div class="xray-item">🟠 <strong>Diagonal ↖:</strong> verifica se os números combinam.</div>
+      </div>
+
+      <!-- PAINEL REAÇÃO EM CADEIA DE MÚLTIPLOS -->
+      <section class="chain-panel" id="chainPanel" aria-label="Painel Reação em Cadeia de Múltiplos">
+        <div class="chain-header">
+          <div class="chain-title">
+            <span>⚡ Reação em Cadeia de Múltiplos — Cruzamento de Eixos</span>
+          </div>
+          <div class="chain-medals">
+            <span class="chain-medal" id="medalDoubleChain" title="Complete 2 linhas de números iguais na mesma jogada (Multiplicador 2×)!">⚡ Reator Duplo (Bloqueada)</span>
+            <span class="chain-medal" id="medalTripleChain" title="Complete 3 linhas simultaneamente (3×) ou resolva o Desafio de Cadeia!">💥 Mestre da Cadeia Tripla (Bloqueada)</span>
+          </div>
+        </div>
+
+        <div class="chain-grid">
+          <div class="chain-card">
+            <div style="font-weight:800;color:#7dd3fc;margin-bottom:4px;">🎯 Radar de Interseções (Gatilhos de Cadeia)</div>
+            <div style="color:#cbd5e1;font-size:0.8rem;">
+              Casas vazias onde 1 ou mais eixos já têm peças iguais prontas para fechar em cadeia (clique para destacar no tabuleiro):
+            </div>
+            <div class="radar-chips" id="chainRadarList"></div>
+          </div>
+
+          <div class="chain-card">
+            <div style="font-weight:800;color:#fde047;margin-bottom:4px;">📜 Registro das Reações em Cadeia</div>
+            <div id="chainLogList" style="color:#cbd5e1;font-size:0.8rem;">
+              Nenhuma linha fechada ainda. Alinhe números iguais nos cruzamentos para multiplicar seus pontos!
+            </div>
+          </div>
+        </div>
+
+        <div class="chain-quiz-bar">
+          <span style="font-size:0.78rem;color:#cbd5e1;">
+            <strong>Fórmula da Cadeia:</strong> <code>k × (N₁·V₁ + N₂·V₂ + ...)</code>, onde <strong>k</strong> é o nº de linhas fechadas juntas (1, 2 ou 3).
+          </span>
+          <button type="button" class="chain-btn" onclick="toggleChainQuiz()">🎯 Desafio: Calcular Reação em Cadeia (+2 🧠)</button>
+        </div>
+
+        <div class="chain-quiz-box" id="chainQuizBox">
+          <div id="chainQuizPrompt" style="font-weight:700;color:#fde047;margin-bottom:8px;"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <span>Pontuação total da Reação em Cadeia:</span>
+            <input type="number" id="chainQuizInput" min="0" max="999" placeholder="?" />
+            <strong>pts</strong>
+            <button type="button" class="chain-btn" onclick="checkChainQuiz()">✅ Validar</button>
+            <span id="chainQuizFeedback" style="font-weight:700;"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Equilíbrio</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('rulesModal')">🔊 Ouvir</button>
+      </div>
+      <p><strong>Objetivo:</strong> Conquistar mais pontos que a IA ao longo das 19 jogadas formando linhas homogêneas e disparando <strong>Reações em Cadeia de Múltiplos</strong>.</p>
+      <ol>
+        <li>Cada peça possui <strong>3 números</strong> correspondentes às 3 direções do hexágono:
+          <ul>
+            <li>🟡 <strong>Topo:</strong> direção Vertical</li>
+            <li>🟢 <strong>Esquerda:</strong> Diagonal crescente (↗)</li>
+            <li>🟠 <strong>Direita:</strong> Diagonal decrescente (↖)</li>
+          </ul>
+        </li>
+        <li>Você e a IA alternam turnos encaixando a peça sorteada em qualquer casa vazia.</li>
+        <li><strong>Reação em Cadeia de Múltiplos:</strong> Sempre que uma jogada completa uma linha com todos os números iguais, ela gera o múltiplo <strong>(nº de casas) × (valor)</strong>:
+          <ul>
+            <li><strong>1 linha fechada:</strong> 1× o valor da linha.</li>
+            <li><strong>2 linhas fechadas juntas (Reação Dupla):</strong> <strong>2× (o dobro)</strong> da soma das duas linhas + <strong>+3 🧠 Pontos de Lógica</strong>!</li>
+            <li><strong>3 linhas fechadas juntas (Super Reação Tripla):</strong> <strong>3× (o triplo)</strong> da soma das três linhas + <strong>+5 🧠 Pontos de Lógica</strong>!</li>
+          </ul>
+        </li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    const V_VALS = [1, 5, 9];
+    const L_VALS = [2, 6, 7];
+    const R_VALS = [3, 4, 8];
+
+    const ROWS_LAYOUT = [
+      [ {q:0,r:-2}, {q:1,r:-2}, {q:2,r:-2} ],
+      [ {q:-1,r:-1}, {q:0,r:-1}, {q:1,r:-1}, {q:2,r:-1} ],
+      [ {q:-2,r:0}, {q:-1,r:0}, {q:0,r:0}, {q:1,r:0}, {q:2,r:0} ],
+      [ {q:-2,r:1}, {q:-1,r:1}, {q:0,r:1}, {q:1,r:1} ],
+      [ {q:-2,r:2}, {q:-1,r:2}, {q:0,r:2} ]
+    ];
+
+    const AXES_META = [
+      { key: 'vKey', prop: 'v', icon: '🟡', name: 'Vertical' },
+      { key: 'lKey', prop: 'l', icon: '🟢', name: 'Diagonal ↗' },
+      { key: 'rKey', prop: 'r', icon: '🟠', name: 'Diagonal ↖' }
+    ];
+
+    let cells = [];
+    let deck = [];
+    let currentTile = null;
+    let turn = 'p';
+    let hoverIdx = null;
+    let radarFocusIdx = null;
+    let gameOver = false;
+
+    // Pontuação & Estado de Reação em Cadeia
+    let playerScore = 0;
+    let cpuScore = 0;
+    let playerLinesClosed = 0;
+    let cpuLinesClosed = 0;
+    let completedAxisSignatures = new Set();
+    let chainEvents = [];
+    let waveCellIndices = new Set();
+    let doubleMedalEarned = false;
+    let tripleMedalEarned = false;
+    let chainQuizDone = false;
+    let activeChainQuizAnswer = 0;
+    let bestPlay = null;
+    let showCellHints = false; // a "calculadora" começa fechada: o estudante pensa primeiro
+
+    function toggleCellHints() {
+      showCellHints = !showCellHints;
+      const b = document.getElementById('btnCellHints');
+      if (b) b.textContent = showCellHints ? '🙈 Esconder pontos possíveis' : '🔍 Conferir pontos possíveis';
+      if (window.playSfx) window.playSfx('click');
+      render();
+    }
+
+    function initGame() {
+      cells = [];
+      ROWS_LAYOUT.forEach((row, rIdx) => {
+        row.forEach((c, cIdx) => {
+          cells.push({
+            q: c.q,
+            r: c.r,
+            row: rIdx,
+            colInRow: cIdx,
+            vKey: 2 * c.q + c.r,
+            lKey: c.q,
+            rKey: -c.q - c.r,
+            tile: null,
+            owner: null
+          });
+        });
+      });
+
+      deck = [];
+      V_VALS.forEach(v => L_VALS.forEach(l => R_VALS.forEach(r => deck.push({ v, l, r }))));
+      deck.sort(() => (window.gameRand ? window.gameRand() : Math.random()) - 0.5);
+      deck = deck.slice(0, 19);
+
+      turn = 'p';
+      hoverIdx = null;
+      radarFocusIdx = null;
+      gameOver = false;
+      playerScore = 0;
+      cpuScore = 0;
+      playerLinesClosed = 0;
+      cpuLinesClosed = 0;
+      completedAxisSignatures.clear();
+      chainEvents = [];
+      waveCellIndices.clear();
+      chainQuizDone = false;
+      bestPlay = null;
+      document.getElementById("chainQuizBox").classList.remove("open");
+      if (window.pipaNewMatch) window.pipaNewMatch();
+      nextTile();
+    }
+
+    function simulatePlacement(idx, tile) {
+      const target = cells[idx];
+      const closedLines = [];
+      let primedAxesCount = 0;
+
+      AXES_META.forEach(ax => {
+        const line = cells.filter(c => c[ax.key] === target[ax.key]);
+        const existingVals = line.filter(c => c.tile !== null).map(c => c.tile[ax.prop]);
+        const newVal = tile[ax.prop];
+        const allSame = existingVals.every(v => v === newVal);
+        if (allSame) {
+          const filledAfter = existingVals.length + 1;
+          if (filledAfter === line.length) {
+            closedLines.push({
+              axisKey: ax.key,
+              axisGroup: target[ax.key],
+              icon: ax.icon,
+              name: ax.name,
+              len: line.length,
+              val: newVal,
+              basePts: line.length * newVal,
+              cellIndices: line.map(c => cells.indexOf(c))
+            });
+          } else if (filledAfter === line.length - 1) {
+            primedAxesCount++;
+          }
+        }
+      });
+
+      const chainMult = closedLines.length; // 0, 1, 2 ou 3
+      const baseSum = closedLines.reduce((acc, item) => acc + item.basePts, 0);
+      const totalPts = chainMult > 0 ? chainMult * baseSum : 0;
+
+      return { closedLines, chainMult, baseSum, totalPts, primedAxesCount };
+    }
+
+    function applyPlacementChain(idx, tile, actor) {
+      const sim = simulatePlacement(idx, tile);
+      cells[idx].tile = tile;
+      cells[idx].owner = actor;
+
+      if (sim.chainMult > 0) {
+        sim.closedLines.forEach(cl => {
+          completedAxisSignatures.add(`${cl.axisKey}:${cl.axisGroup}`);
+          cl.cellIndices.forEach(ci => waveCellIndices.add(ci));
+        });
+
+        if (actor === 'p') {
+          playerScore += sim.totalPts;
+          playerLinesClosed += sim.chainMult;
+        } else {
+          cpuScore += sim.totalPts;
+          cpuLinesClosed += sim.chainMult;
+        }
+
+        const exprParts = sim.closedLines.map(cl => `${cl.icon} ${cl.len}×${cl.val}`).join(' + ');
+        const exprText = sim.chainMult > 1
+          ? `${sim.chainMult} × (${exprParts}) = ${sim.chainMult} × ${sim.baseSum} = +${sim.totalPts} pts`
+          : `${exprParts} = +${sim.totalPts} pts`;
+
+        chainEvents.unshift({
+          actor,
+          mult: sim.chainMult,
+          totalPts: sim.totalPts,
+          exprText
+        });
+        if (chainEvents.length > 5) chainEvents.pop();
+
+        // Medalhas e Pontos de Lógica para o estudante
+        if (actor === 'p') {
+          if (sim.chainMult >= 2 && !doubleMedalEarned) {
+            doubleMedalEarned = true;
+            const m2 = document.getElementById("medalDoubleChain");
+            m2.classList.add("earned");
+            m2.textContent = "⚡ Reator Duplo!";
+            if (window.addLogicPoints) window.addLogicPoints(3, 'Reação em Cadeia Dupla (2×)');
+          }
+          if (sim.chainMult >= 3 && !tripleMedalEarned) {
+            tripleMedalEarned = true;
+            const m3 = document.getElementById("medalTripleChain");
+            m3.classList.add("earned");
+            m3.textContent = "💥 Mestre da Cadeia Tripla!";
+            if (window.addLogicPoints) window.addLogicPoints(5, 'Super Reação em Cadeia Tripla (3×)');
+          }
+          if (window.playSfx) window.playSfx(sim.chainMult >= 2 ? 'bonus' : 'success');
+        } else {
+          if (window.playSfx) window.playSfx('click');
+        }
+
+        setTimeout(() => {
+          waveCellIndices.clear();
+          render();
+        }, 700);
+      } else {
+        if (window.playSfx) window.playSfx('click');
+      }
+
+      return sim;
+    }
+
+    function nextTile() {
+      if (deck.length === 0 || cells.every(c => c.tile !== null)) {
+        gameOver = true;
+        hoverIdx = null;
+        radarFocusIdx = null;
+        render();
+        let result = 'draw';
+        if (playerScore > cpuScore) {
+          result = 'win';
+          setStatus(`🏆 Você venceu a IA por ${playerScore} a ${cpuScore} pontos!`);
+        } else if (playerScore < cpuScore) {
+          result = 'loss';
+          setStatus(`🤖 A IA venceu por ${cpuScore} a ${playerScore} pontos.`);
+        } else {
+          setStatus(`🤝 Empate em ${playerScore} pontos!`);
+        }
+        if (window.pipaEndMatch) window.pipaEndMatch({
+          result,
+          detail: `Você <strong>${playerScore}</strong> pts (${playerLinesClosed} linhas) • IA <strong>${cpuScore}</strong> pts (${cpuLinesClosed} linhas)`,
+          best: bestPlay ? bestPlay.desc : '',
+          rematch: initGame
+        });
+        return;
+      }
+      currentTile = deck.pop();
+      render();
+    }
+
+    function inspectXray(idx) {
+      hoverIdx = idx;
+      render();
+      if (idx === null || !currentTile || cells[idx].tile) return;
+      const target = cells[idx];
+      const sim = simulatePlacement(idx, currentTile);
+      const panel = document.getElementById("xrayPanel");
+
+      let bannerHtml = "";
+      if (sim.chainMult === 3) {
+        bannerHtml = `<div class="xray-preview-banner hot">💥 SUPER REAÇÃO TRIPLA (3×)! Encaixar aqui fecha os 3 eixos ao mesmo tempo: 3 × (${sim.closedLines.map(c=>`${c.len}×${c.val}`).join(' + ')}) = <strong>+${sim.totalPts} pts!</strong></div>`;
+      } else if (sim.chainMult === 2) {
+        bannerHtml = `<div class="xray-preview-banner hot">⚡ REAÇÃO EM CADEIA DUPLA (2×)! Fecha 2 eixos simultaneamente: 2 × (${sim.closedLines.map(c=>`${c.len}×${c.val}`).join(' + ')}) = <strong>+${sim.totalPts} pts!</strong></div>`;
+      } else if (sim.chainMult === 1) {
+        const c = sim.closedLines[0];
+        bannerHtml = `<div class="xray-preview-banner">✨ Fecha 1 linha (${c.name}): ${c.len} × ${c.val} = <strong>+${sim.totalPts} pts</strong>!</div>`;
+      } else if (sim.primedAxesCount > 0) {
+        bannerHtml = `<div class="xray-preview-banner">🔗 Prepara Reação em Cadeia: deixa <strong>${sim.primedAxesCount} eixo(s)</strong> a apenas 1 peça de fechar!</div>`;
+      }
+
+      const axesHtml = AXES_META.map(ax => {
+        const line = cells.filter(c => c[ax.key] === target[ax.key]);
+        const newVal = currentTile[ax.prop];
+        const existingVals = line.filter(c => c.tile !== null).map(c => c.tile[ax.prop]);
+        const allSame = existingVals.every(v => v === newVal);
+        if (!allSame) {
+          return `<div class="xray-item">${ax.icon} <strong>${ax.name} (${line.length} casas):</strong> Mistura (${[...new Set([...existingVals, newVal])].join(', ')}) → <strong>0 pts</strong></div>`;
+        }
+        const filledCount = existingVals.length + 1;
+        const pts = line.length * newVal;
+        return `<div class="xray-item" style="border-color:#16a34a;background:#f0fdf4;">${ax.icon} <strong>${ax.name} (${filledCount}/${line.length} com ${newVal}):</strong> ${filledCount === line.length ? `✅ COMPLETA = <strong>${pts} pts!</strong>` : `Em construção (vale <strong>${pts} pts</strong> se completar)`}</div>`;
+      }).join("");
+
+      panel.innerHTML = bannerHtml + axesHtml;
+    }
+
+    function focusRadarCell(idx) {
+      if (gameOver || cells[idx].tile !== null) return;
+      if (window.playSfx) window.playSfx('click');
+      radarFocusIdx = idx;
+      inspectXray(idx);
+    }
+
+    function placeAt(idx) {
+      if (gameOver || turn !== 'p' || cells[idx].tile !== null) return;
+      const sim = applyPlacementChain(idx, currentTile, 'p');
+      hoverIdx = null;
+      radarFocusIdx = null;
+      turn = 'c';
+      if (window.pipaMoveMade) window.pipaMoveMade();
+      if (sim.chainMult > 0) {
+        const expr = chainEvents[0] ? chainEvents[0].exprText : `+${sim.totalPts}`;
+        if (window.pipaComboPop) window.pipaComboPop(expr, '#hexBoard');
+        if (!bestPlay || sim.totalPts > bestPlay.pts) bestPlay = { pts: sim.totalPts, desc: expr };
+        const longLine = sim.closedLines.some(cl => cl.len === 5);
+        if ((sim.chainMult >= 2 || longLine) && window.pipaMarkMathGoal) {
+          window.pipaMarkMathGoal(sim.chainMult >= 2 ? `reação em cadeia ${sim.chainMult}×` : 'fechou uma linha de 5 casas');
+        }
+      }
+
+      if (sim.chainMult >= 2) {
+        setStatus(`⚡ REAÇÃO EM CADEIA ${sim.chainMult}×! Você ganhou +${sim.totalPts} pts! Vez da IA...`);
+      } else if (sim.chainMult === 1) {
+        setStatus(`✨ Linha completa (+${sim.totalPts} pts)! Vez da IA...`);
+      } else {
+        setStatus("Peça encaixada! Vez da IA...");
+      }
+
+      nextTile();
+      if (!gameOver) setTimeout(cpuMove, 850);
+    }
+
+    function evaluateMove(idx, tile, diff) {
+      if (diff === 'aprendiz') return (window.gameRand ? window.gameRand() : Math.random()) * 10;
+      const sim = simulatePlacement(idx, tile);
+      let score = sim.totalPts * 2.5; // Prioriza fortemente fechar 2× e 3× reações em cadeia!
+
+      const target = cells[idx];
+      AXES_META.forEach(ax => {
+        const line = cells.filter(c => c[ax.key] === target[ax.key]);
+        const existing = line.filter(c => c.tile !== null).map(c => c.tile[ax.prop]);
+        const val = tile[ax.prop];
+        if (existing.length > 0 && existing.every(x => x === val)) {
+          score += line.length * val * (existing.length + 1);
+        } else if (existing.length === 0) {
+          score += val * 0.5;
+        } else if (diff === 'mestre' && new Set(existing).size === 1) {
+          score -= line.length * existing[0] * 0.9;
+        }
+      });
+      return score + (window.gameRand ? window.gameRand() : Math.random()) * 0.5;
+    }
+
+    function cpuMove() {
+      if (gameOver) return;
+      const diff = window.getAiDifficulty ? window.getAiDifficulty() : 'estrategista';
+      const emptyIndices = cells.map((c, i) => c.tile === null ? i : -1).filter(i => i !== -1);
+      if (emptyIndices.length === 0) return;
+
+      let bestIdx = emptyIndices[0];
+      let bestScore = -Infinity;
+      emptyIndices.forEach(idx => {
+        const sc = evaluateMove(idx, currentTile, diff);
+        if (sc > bestScore) { bestScore = sc; bestIdx = idx; }
+      });
+
+      const sim = applyPlacementChain(bestIdx, currentTile, 'c');
+      turn = 'p';
+      if (sim.chainMult >= 2) {
+        setStatus(`🤖 A IA detonou uma Reação em Cadeia ${sim.chainMult}× (+${sim.totalPts} pts)! Sua vez!`);
+      } else if (sim.chainMult === 1) {
+        setStatus(`🤖 A IA fechou 1 linha (+${sim.totalPts} pts)! Sua vez!`);
+      } else {
+        setStatus("Sua vez! Passe o cursor ou clique em uma casa vazia.");
+      }
+      nextTile();
+    }
+
+    function analyzeEmptyHotspots() {
+      const hotspots = [];
+      cells.forEach((cell, idx) => {
+        if (cell.tile !== null) return;
+        const primedAxes = [];
+        AXES_META.forEach(ax => {
+          const line = cells.filter(c => c[ax.key] === cell[ax.key]);
+          const filled = line.filter(c => c.tile !== null).map(c => c.tile[ax.prop]);
+          if (filled.length >= 1 && new Set(filled).size === 1) {
+            const missing = line.length - filled.length;
+            if (missing === 1) {
+              primedAxes.push({
+                icon: ax.icon,
+                name: ax.name,
+                val: filled[0],
+                len: line.length
+              });
+            }
+          }
+        });
+        if (primedAxes.length > 0) {
+          hotspots.push({
+            idx,
+            row: cell.row + 1,
+            col: cell.colInRow + 1,
+            primedAxes
+          });
+        }
+      });
+      hotspots.sort((a, b) => b.primedAxes.length - a.primedAxes.length);
+      return hotspots;
+    }
+
+    function renderChainPanel() {
+      const radarEl = document.getElementById("chainRadarList");
+      const logEl = document.getElementById("chainLogList");
+      if (!radarEl || !logEl) return;
+
+      const hotspots = analyzeEmptyHotspots();
+      if (hotspots.length === 0) {
+        radarEl.innerHTML = `<span style="color:#94a3b8;font-size:0.79rem;">Nenhum eixo a 1 peça de fechar ainda. Continue alinhando números iguais!</span>`;
+      } else {
+        radarEl.innerHTML = hotspots.slice(0, 6).map(h => {
+          const k = h.primedAxes.length;
+          const cls = k === 3 ? 'hot3' : (k === 2 ? 'hot2' : '');
+          const tag = k === 3 ? '💥 3 Eixos' : (k === 2 ? '⚡ 2 Eixos' : '🔗 1 Eixo');
+          const needs = h.primedAxes.map(a => `${a.icon}${a.val}`).join(' ');
+          return `<button type="button" class="radar-chip ${cls}" onclick="focusRadarCell(${h.idx})" title="Clique para inspecionar a casa L${h.row}·C${h.col} no Raio-X">${tag} (L${h.row}·C${h.col}) → pede ${needs}</button>`;
+        }).join("");
+      }
+
+      if (chainEvents.length === 0) {
+        logEl.innerHTML = `<span style="color:#94a3b8;">Nenhuma linha fechada ainda. Feche 2 ou 3 eixos simultaneamente para ativar 2× ou 3×!</span>`;
+      } else {
+        logEl.innerHTML = chainEvents.map(ev => {
+          const who = ev.actor === 'p' ? '🧑‍🎓 Você' : '🤖 IA';
+          const badge = ev.mult === 3 ? '💥 Cadeia Tripla (3×)' : (ev.mult === 2 ? '⚡ Cadeia Dupla (2×)' : '✨ Linha Simples (1×)');
+          const cls = ev.mult === 3 ? 'c3' : (ev.mult === 2 ? 'c2' : '');
+          return `<div class="chain-log-item ${cls}"><strong>${who}</strong> • ${badge}: <code>${ev.exprText}</code></div>`;
+        }).join("");
+      }
+    }
+
+    function toggleChainQuiz() {
+      const box = document.getElementById("chainQuizBox");
+      const opening = !box.classList.contains("open");
+      if (!opening) {
+        box.classList.remove("open");
+        return;
+      }
+      const hotspots = analyzeEmptyHotspots();
+      const multi = hotspots.find(h => h.primedAxes.length >= 2);
+      const promptEl = document.getElementById("chainQuizPrompt");
+
+      if (multi) {
+        const k = multi.primedAxes.length;
+        const base = multi.primedAxes.reduce((acc, a) => acc + a.len * a.val, 0);
+        activeChainQuizAnswer = k * base;
+        const desc = multi.primedAxes.map(a => `${a.icon} ${a.name} (${a.len} casas de ${a.val})`).join(' e ');
+        promptEl.textContent = `🧠 Desafio do Tabuleiro (Casa L${multi.row}·C${multi.col}): Fechar ${desc} dispara multiplicador ${k}×! Calcule ${k} × (${multi.primedAxes.map(a => `${a.len} × ${a.val}`).join(' + ')}):`;
+      } else {
+        // Caso clássico de Reação Dupla (2×)
+        activeChainQuizAnswer = 2 * (4 * 5 + 3 * 6); // 2 * (20 + 18) = 76
+        promptEl.textContent = `🧠 Desafio de Reação Dupla (2×): Uma peça fecha ao mesmo tempo uma linha Vertical de 4 casas com número 5 e uma Diagonal de 3 casas com número 6. Quanto vale 2 × (4 × 5 + 3 × 6)?`;
+      }
+      document.getElementById("chainQuizInput").value = "";
+      document.getElementById("chainQuizFeedback").textContent = "";
+      box.classList.add("open");
+    }
+
+    function checkChainQuiz() {
+      const raw = document.getElementById("chainQuizInput").value;
+      const val = Number(raw);
+      const fb = document.getElementById("chainQuizFeedback");
+      if (raw === "" || Number.isNaN(val)) {
+        fb.style.color = "#fde047";
+        fb.textContent = "Digite um número inteiro.";
+        return;
+      }
+      if (val === activeChainQuizAnswer) {
+        if (window.playSfx) window.playSfx('bonus');
+        let bonusTxt = "";
+        if (!chainQuizDone) {
+          chainQuizDone = true;
+          if (window.addLogicPoints) window.addLogicPoints(2, 'Cálculo de Reação em Cadeia de Múltiplos');
+          bonusTxt = " (+2 🧠 Pontos de Lógica!)";
+        }
+        if (!tripleMedalEarned) {
+          tripleMedalEarned = true;
+          const m3 = document.getElementById("medalTripleChain");
+          m3.classList.add("earned");
+          m3.textContent = "💥 Mestre da Cadeia Tripla!";
+        }
+        fb.style.color = "#4ade80";
+        fb.textContent = `✅ Exato! ${activeChainQuizAnswer} pts${bonusTxt}`;
+      } else {
+        if (window.playSfx) window.playSfx('error');
+        fb.style.color = "#fca5a5";
+        fb.textContent = `❌ Não foi ${val}. Some primeiro os múltiplos de cada linha (N × V) e depois multiplique pelo nº de eixos fechados!`;
+      }
+    }
+
+    function tileHtml(t, owner) {
+      const ownerTag = owner ? `<span class="owner-dot ${owner}">${owner === 'p' ? 'Você' : 'IA'}</span>` : '';
+      return `<div class="hex-values">
+        <span class="val-v">${t.v}</span>
+        <div class="val-diags"><span class="val-l">${t.l}</span><span class="val-r">${t.r}</span></div>
+      </div>${ownerTag}`;
+    }
+
+    function render() {
+      if (currentTile) {
+        document.getElementById("activeTilePreview").innerHTML = tileHtml(currentTile, null);
+      }
+      document.getElementById("remCells").textContent = cells.filter(c => c.tile === null).length;
+      document.getElementById("pScore").textContent = playerScore;
+      document.getElementById("pLines").textContent = playerLinesClosed;
+      document.getElementById("cScore").textContent = cpuScore;
+      document.getElementById("cLines").textContent = cpuLinesClosed;
+
+      renderChainPanel();
+
+      const hCell = hoverIdx !== null ? cells[hoverIdx] : null;
+      const board = document.getElementById("hexBoard");
+      board.innerHTML = "";
+      for (let r = 0; r < 5; r++) {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "hex-row";
+        cells.forEach((cell, idx) => {
+          if (cell.row !== r) return;
+          const div = document.createElement("div");
+          let xrayClass = "";
+          if (hCell && !cell.tile) {
+            if (idx === hoverIdx) xrayClass = "xray-center";
+            else if (cell.vKey === hCell.vKey) xrayClass = "xray-v";
+            else if (cell.lKey === hCell.lKey) xrayClass = "xray-l";
+            else if (cell.rKey === hCell.rKey) xrayClass = "xray-r";
+          }
+          const isCompleteCell =
+            completedAxisSignatures.has(`vKey:${cell.vKey}`) ||
+            completedAxisSignatures.has(`lKey:${cell.lKey}`) ||
+            completedAxisSignatures.has(`rKey:${cell.rKey}`);
+          const waveCls = waveCellIndices.has(idx) ? 'chain-wave' : '';
+          const focusCls = radarFocusIdx === idx ? 'radar-focus' : '';
+
+          if (cell.tile) {
+            div.className = `hex-cell filled owner-${cell.owner || 'p'} ${isCompleteCell ? 'line-complete' : ''} ${waveCls}`;
+            div.innerHTML = tileHtml(cell.tile, cell.owner);
+          } else {
+            let emptyLabel = `<span>+</span>`;
+            if (currentTile && !gameOver && showCellHints) {
+              const sim = simulatePlacement(idx, currentTile);
+              if (sim.chainMult === 3) emptyLabel = `<span class="cell-chain-hint triple">💥 3× (+${sim.totalPts})</span>`;
+              else if (sim.chainMult === 2) emptyLabel = `<span class="cell-chain-hint double">⚡ 2× (+${sim.totalPts})</span>`;
+              else if (sim.chainMult === 1) emptyLabel = `<span class="cell-chain-hint single">✨ +${sim.totalPts}</span>`;
+              else if (sim.primedAxesCount > 0) emptyLabel = `<span class="cell-chain-hint primed">🔗 ${sim.primedAxesCount} eixo${sim.primedAxesCount>1?'s':''}</span>`;
+            }
+            div.className = `hex-cell empty ${xrayClass} ${focusCls}`;
+            div.innerHTML = emptyLabel;
+            div.onmouseenter = () => inspectXray(idx);
+            // Tela de toque: 1º toque mostra o Raio-X, 2º toque na mesma casa encaixa a peça.
+            div.onclick = () => {
+              const touchOnly = window.matchMedia && window.matchMedia('(hover: none)').matches;
+              if (touchOnly && hoverIdx !== idx) {
+                inspectXray(idx);
+                setStatus('🔍 Raio-X da casa escolhida (veja abaixo do tabuleiro). Toque de novo nela para encaixar a peça.');
+                return;
+              }
+              placeAt(idx);
+            };
+          }
+          rowDiv.appendChild(div);
+        });
+        board.appendChild(rowDiv);
+      }
+    }
+
+    function setStatus(msg) { document.getElementById("statusBanner").textContent = msg; }
+    initGame();
+  </script>
+</body>
+</html>

@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quatro Elementos — Laboratório PIPA (6º Ano)</title>
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .altars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .altar-card {
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      border: 3px solid #cbd5e1;
+      background: #fff;
+      transition: 0.2s;
+    }
+    .altar-card.active-element {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25);
+      transform: scale(1.03);
+    }
+    .altar-sum {
+      font-size: 1.7rem;
+      font-weight: 900;
+      margin: 6px 0;
+    }
+    .hand-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .elem-card {
+      width: 82px;
+      height: 112px;
+      border-radius: 12px;
+      border: 2.5px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    }
+    .elem-card:hover { transform: translateY(-6px); }
+    .elem-card.active-match {
+      box-shadow: 0 0 0 3px #f59e0b, 0 6px 14px rgba(245, 158, 11, 0.35);
+    }
+    .el-Gelo { background: #e0f2fe; color: #0369a1; border-color: #0284c7; }
+    .el-Fogo { background: #fee2e2; color: #b91c1c; border-color: #dc2626; }
+    .el-Terra { background: #dcfce7; color: #15803d; border-color: #16a34a; }
+    .el-Vento { background: #f3e8ff; color: #6d28d9; border-color: #7c3aed; }
+    .el-Mago { background: linear-gradient(135deg, #fef08a, #fde047); color: #713f12; border-color: #ca8a04; }
+
+    .opponents-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .opp-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+    }
+    .tracker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .tracker-pill {
+      background: #fff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+
+    /* =========================================================
+       LABORATÓRIO DE DEDUÇÃO POR SOMA INVARIANTE — 6º ANO
+       ========================================================= */
+    .inv-panel {
+      margin-top: 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      color: #f8fafc;
+      border: 2px solid #818cf8;
+      padding: 16px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.24);
+    }
+    .inv-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .inv-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #a5b4fc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .inv-medals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .inv-medal {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(165, 180, 252, 0.4);
+      color: #cbd5e1;
+      transition: 0.25s;
+    }
+    .inv-medal.earned {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #1e1b4b;
+      border-color: #fef08a;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+    }
+    .inv-formula-banner {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1.5px solid #4f46e5;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.83rem;
+      color: #e0e7ff;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .inv-btn {
+      background: #4f46e5;
+      color: #fff;
+      border: 1.5px solid #a5b4fc;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .inv-btn:hover { background: #4338ca; }
+    .inv-btn.teal {
+      background: #0d9488;
+      border-color: #5eead4;
+    }
+    .inv-btn.teal:hover { background: #0f766e; }
+
+    .inv-ledger-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .inv-elem-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.81rem;
+      line-height: 1.45;
+    }
+    .inv-elem-box.active-inv {
+      border-color: #facc15;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.25);
+    }
+    .inv-elem-box.global-box {
+      border-color: #38bdf8;
+      background: rgba(12, 74, 110, 0.35);
+    }
+    .inv-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.22);
+      padding: 2px 0;
+    }
+    .inv-row:last-child { border-bottom: none; }
+    .inv-hidden-val {
+      font-weight: 900;
+      color: #fde047;
+    }
+    .inv-played-strip {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px solid #334155;
+      font-size: 0.73rem;
+      color: #94a3b8;
+    }
+    .num-chip {
+      display: inline-block;
+      padding: 1px 5px;
+      margin: 1px 2px 1px 0;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.7rem;
+    }
+    .num-chip.played {
+      background: #334155;
+      color: #94a3b8;
+      text-decoration: line-through;
+    }
+    .num-chip.mine {
+      background: #1d4ed8;
+      color: #dbeafe;
+    }
+    .num-chip.unknown {
+      background: rgba(250, 204, 21, 0.16);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+    }
+
+    .inv-missions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+      gap: 12px;
+    }
+    .inv-mission-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid #475569;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .inv-mission-card.solved {
+      border-color: #34d399;
+      background: rgba(6, 78, 59, 0.35);
+    }
+    .inv-m-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      color: #fde047;
+    }
+    .inv-pill {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #64748b;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .inv-mission-card.solved .inv-pill {
+      background: #10b981;
+      border-color: #6ee7b7;
+      color: #022c22;
+    }
+    .inv-input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 4px;
+    }
+    .inv-input-row input {
+      width: 78px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 2px solid #818cf8;
+      background: #0f172a;
+      color: #fff;
+      font-weight: 800;
+      text-align: center;
+    }
+    .inv-fb {
+      font-size: 0.77rem;
+      font-weight: 700;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🔥 Quatro Elementos (Mind Lab Digital)</h1>
+        <span>6º Ano • Frações (13/52 = 1/4), Conservação de Soma Invariante (78 / 312) e Dedução</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Nova Partida</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box">
+      <strong>Princípio da Soma Invariante (6º Ano):</strong> Cada um dos 4 elementos possui <strong>12 cartas numeradas de 1 a 12</strong> (mais <strong>1 Mago = 0 pts nominais</strong>). A soma das cartas numeradas de <em>cada elemento</em> é sempre constante: <strong>1 + 2 + … + 12 = 78 pontos</strong> (e no baralho inteiro: <strong>4 × 78 = 312 pontos</strong>). Subtraindo as cartas da mesa e as da sua mão, você deduz exatamente quanto resta nas mãos dos bots!
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como Jogar — Quatro Elementos</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> Somar o maior total de pontos ao longo das <strong>13 rodadas</strong> disputando o domínio dos 4 elementos (Gelo, Fogo, Terra e Vento) e resolvendo as <strong>Deduções por Soma Invariante</strong>.</li>
+        <li><strong>Passo 1 (Elemento Ativo):</strong> Observe qual altar está destacado em <strong>amarelo</strong> na rodada atual.</li>
+        <li><strong>Passo 2 (Escolha da Carta):</strong> Se tiver uma carta do elemento ativo, você deve jogá-la. Se não tiver, pode jogar qualquer carta (que somará no altar dela) ou usar uma <strong>Carta de Mago (★)</strong> para empatar o valor mais alto.</li>
+        <li><strong>Passo 3 (Dedução Invariante):</strong> Use o painel abaixo para calcular <strong>78 − (Soma Jogada) − (Sua Mão)</strong> e descobrir a soma oculta nos oponentes!</li>
+      </ol>
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:14px;margin-bottom:12px;flex-wrap:wrap;">
+      <div class="badge badge-6" style="font-size:0.95rem;padding:8px 14px;">❄️ Você (Gelo): <span id="sc0">0</span> pts</div>
+      <div class="badge badge-both" style="font-size:0.95rem;padding:8px 14px;">🔥 Bot Fogo: <span id="sc1">0</span> pts</div>
+      <div class="badge badge-7" style="font-size:0.95rem;padding:8px 14px;">🌿 Bot Terra: <span id="sc2">0</span> pts</div>
+      <div class="badge badge-both" style="font-size:0.95rem;padding:8px 14px;">💨 Bot Vento: <span id="sc3">0</span> pts</div>
+    </div>
+
+    <div class="status-wrap">
+      <div class="status-banner" id="statusBanner">Rodada 1/13 — Elemento Ativo: ❄️ Gelo! Escolha uma carta da sua mão.</div>
+      <button type="button" class="btn-speak-status" onclick="speakElement('statusBanner')" title="Ouvir mensagem atual">🔊 Ouvir</button>
+    </div>
+
+    <div class="panel">
+      <h3 style="text-align:center;color:#0369a1;">🃏 Sua Mão de Cartas (<span id="handCountBadge">13</span> cartas na mão • Soma numeral na mão: <span id="handNumSum">0</span> pts)</h3>
+      <div class="hand-grid" id="playerHand"></div>
+    </div>
+
+    <div class="panel">
+      <h3 style="text-align:center;margin-bottom:6px;">🏛️ Altares dos Elementos (Rodada <span id="roundNum">1</span>/13)</h3>
+      <div class="altars-grid" id="altarsGrid"></div>
+
+      <h4 style="margin-top:14px;margin-bottom:6px;color:#334155;">🤖 Painel dos 3 Oponentes (Mãos & Jogadas)</h4>
+      <div class="opponents-grid" id="opponentsGrid"></div>
+
+      <h4 style="margin-top:10px;margin-bottom:4px;color:#1e3a8a;">📊 Rastreador de Frações do Baralho (Cartas Ainda Não Jogadas / 52)</h4>
+      <div class="tracker-grid" id="fractionTracker"></div>
+    </div>
+
+
+    <!-- PAINEL DE DEDUÇÃO POR SOMA INVARIANTE -->
+    <section class="inv-panel" id="invariantPanel" aria-label="Dedução por Soma Invariante">
+      <div class="inv-header">
+        <div class="inv-title">
+          <span>🧮 Laboratório de Dedução por Soma Invariante (78 por Elemento • 312 Total)</span>
+        </div>
+        <div class="inv-medals">
+          <span class="inv-medal" id="medalInv78">🔍 Detetive da Soma 78 (Bloqueada)</span>
+          <span class="inv-medal" id="medalInv312">⚖️ Guardião do Invariante 312 (Bloqueada)</span>
+          <span class="inv-medal" id="medalInvCeil">🧠 Oráculo Elemental (Bloqueada)</span>
+        </div>
+      </div>
+
+      <div class="inv-formula-banner">
+        <span>
+          <strong>Equação Invariante:</strong> <code>Soma Jogada + Soma na Sua Mão + Soma Oculta nos 3 Bots = 78 pts</code> (cada elemento) e <code>312 pts</code> (baralho total).
+        </span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="inv-btn" id="btnToggleDetective" onclick="toggleDetectiveMode()">🕵️ Modo Treino Mental: Ocultar Somas Ocultas</button>
+          <button type="button" class="inv-btn teal" onclick="refreshAllInvChallenges()">↻ Atualizar Desafios da Rodada</button>
+        </div>
+      </div>
+
+      <!-- Quadro Contábil Invariante por Elemento + Total -->
+      <div class="inv-ledger-grid" id="invLedgerGrid"></div>
+
+      <!-- 3 Desafios Interativos de Dedução -->
+      <div class="inv-missions-grid">
+        <!-- Desafio 1: Soma Oculta por Elemento (Invariante 78) -->
+        <div class="inv-mission-card" id="invCard1">
+          <div>
+            <div class="inv-m-head">
+              <span>Desafio 1: Soma Oculta no Elemento (+3 🧠)</span>
+              <span class="inv-pill" id="invPill1">Pendente</span>
+            </div>
+            <p id="invPrompt1" style="color:#e2e8f0;margin-top:6px;"></p>
+          </div>
+          <div>
+            <div class="inv-input-row">
+              <span>Soma nos bots:</span>
+              <input type="number" id="invInput1" min="0" max="78" placeholder="?" />
+              <span>pts</span>
+              <button type="button" class="inv-btn" onclick="checkInvChallenge(1)">✅ Deduzir</button>
+            </div>
+            <div class="inv-fb" id="invFb1"></div>
+          </div>
+        </div>
+
+        <!-- Desafio 2: Invariante Global (312 pts) -->
+        <div class="inv-mission-card" id="invCard2">
+          <div>
+            <div class="inv-m-head">
+              <span>Desafio 2: Invariante Global 312 (+3 🧠)</span>
+              <span class="inv-pill" id="invPill2">Pendente</span>
+            </div>
+            <p id="invPrompt2" style="color:#e2e8f0;margin-top:6px;"></p>
+          </div>
+          <div>
+            <div class="inv-input-row">
+              <span>Total nos bots:</span>
+              <input type="number" id="invInput2" min="0" max="312" placeholder="?" />
+              <span>pts</span>
+              <button type="button" class="inv-btn" onclick="checkInvChallenge(2)">✅ Deduzir</button>
+            </div>
+            <div class="inv-fb" id="invFb2"></div>
+          </div>
+        </div>
+
+        <!-- Desafio 3: Teto Máximo / Carta Oculta no Elemento Ativo -->
+        <div class="inv-mission-card" id="invCard3">
+          <div>
+            <div class="inv-m-head">
+              <span>Desafio 3: Teto Máximo nos Bots (+4 🧠)</span>
+              <span class="inv-pill" id="invPill3">Pendente</span>
+            </div>
+            <p id="invPrompt3" style="color:#e2e8f0;margin-top:6px;"></p>
+          </div>
+          <div>
+            <div class="inv-input-row">
+              <span>Maior carta oculta:</span>
+              <input type="number" id="invInput3" min="0" max="12" placeholder="?" />
+              <span>pts</span>
+              <button type="button" class="inv-btn" onclick="checkInvChallenge(3)">✅ Deduzir</button>
+            </div>
+            <div class="inv-fb" id="invFb3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Quatro Elementos</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('rulesModal')">🔊 Ouvir</button>
+      </div>
+      <p><strong>Objetivo:</strong> Somar a maior pontuação ao final das 13 rodadas e dominar a <strong>Dedução por Soma Invariante</strong>.</p>
+      <ol>
+        <li>O baralho possui <strong>52 cartas</strong>: 13 de <strong>Gelo (❄️)</strong>, 13 de <strong>Fogo (🔥)</strong>, 13 de <strong>Terra (🌿)</strong> e 13 de <strong>Vento (💨)</strong> (cada elemento representa <strong>13/52 = 1/4 = 25%</strong>).</li>
+        <li><strong>Soma Invariante:</strong> Em cada elemento, as cartas numeradas de 1 a 12 somam exatamente <strong>78 pontos</strong> (1 + 2 + … + 12 = 78). Nos 4 elementos juntos, a soma invariante é <strong>312 pontos</strong>.</li>
+        <li>A cada rodada, há um <strong>Elemento Ativo</strong> destacado em amarelo. Se você possuir carta do elemento ativo, deve jogá-la. Se não possuir, pode jogar qualquer carta (ela somará no altar da cor dela!) ou jogar uma <strong>Carta de Mago (★)</strong>, que assume o mesmo valor da carta mais alta do altar ativo.</li>
+        <li><strong>Quem leva o altar:</strong> no fim da rodada, ganha os pontos do altar ativo quem colocou <strong>mais pontos</strong> nele. Em <strong>empate</strong>, os pontos são divididos igualmente e o <strong>resto</strong> da divisão fica no altar (ex.: 17 ÷ 2 = 8 para cada, resto 1).</li>
+        <li>Use o <strong>Laboratório de Dedução por Soma Invariante</strong> para calcular quantos pontos e qual a maior carta ainda estão escondidos nas mãos dos 3 oponentes!</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    const ELEMENTS = [
+      { key: "Gelo", icon: "❄️" },
+      { key: "Fogo", icon: "🔥" },
+      { key: "Terra", icon: "🌿" },
+      { key: "Vento", icon: "💨" }
+    ];
+    const BOT_NAMES = ["Você (Gelo)", "Bot Fogo 🔥", "Bot Terra 🌿", "Bot Vento 💨"];
+    const ELEMENT_INVARIANT_SUM = 78; // 1 + 2 + ... + 12 = 78
+    const GLOBAL_INVARIANT_SUM = 312; // 4 * 78 = 312
+
+    let hands = [[], [], [], []];
+    let scores = [0, 0, 0, 0];
+    let altarTotals = { Gelo: 0, Fogo: 0, Terra: 0, Vento: 0 };
+    let playerContrib = {
+      Gelo: [0,0,0,0],
+      Fogo: [0,0,0,0],
+      Terra: [0,0,0,0],
+      Vento: [0,0,0,0]
+    };
+    let lastPlays = ["—", "—", "—", "—"];
+    let playedCounts = { Gelo: 0, Fogo: 0, Terra: 0, Vento: 0 };
+    let playedNumerals = { Gelo: [], Fogo: [], Terra: [], Vento: [] };
+    let playedMagos = { Gelo: 0, Fogo: 0, Terra: 0, Vento: 0 };
+    let round = 1;
+    let activeElem = "Gelo";
+    let gameOver = false;
+    let bestAltar = null;
+
+    // Estado do Laboratório de Soma Invariante
+    let detectiveHideMode = false;
+    let invMedalsEarned = { 1: false, 2: false, 3: false };
+    let invSolvedKeys = new Set();
+    let activeChallenges = {
+      1: { elem: "Gelo", ans: 0, key: "" },
+      2: { ans: 0, key: "" },
+      3: { elem: "Gelo", ans: 0, key: "" }
+    };
+
+    function gcd(a, b) {
+      while (b !== 0) { const t = b; b = a % b; a = t; }
+      return a;
+    }
+
+    function initGame() {
+      const deck = [];
+      ELEMENTS.forEach(el => {
+        for (let v = 1; v <= 12; v++) deck.push({ elem: el.key, icon: el.icon, val: v, isMago: false });
+        deck.push({ elem: el.key, icon: "🧙", val: 0, isMago: true });
+      });
+      deck.sort(() => (window.gameRand ? window.gameRand() : Math.random()) - 0.5);
+      hands = [deck.slice(0,13), deck.slice(13,26), deck.slice(26,39), deck.slice(39,52)];
+      hands[0].sort((a,b) => a.elem.localeCompare(b.elem) || a.val - b.val);
+      scores = [0, 0, 0, 0];
+      altarTotals = { Gelo: 0, Fogo: 0, Terra: 0, Vento: 0 };
+      playerContrib = { Gelo: [0,0,0,0], Fogo: [0,0,0,0], Terra: [0,0,0,0], Vento: [0,0,0,0] };
+      lastPlays = ["—", "—", "—", "—"];
+      playedCounts = { Gelo: 0, Fogo: 0, Terra: 0, Vento: 0 };
+      playedNumerals = { Gelo: [], Fogo: [], Terra: [], Vento: [] };
+      playedMagos = { Gelo: 0, Fogo: 0, Terra: 0, Vento: 0 };
+      round = 1;
+      activeElem = ELEMENTS[0].key;
+      gameOver = false;
+      bestAltar = null;
+      if (window.pipaNewMatch) window.pipaNewMatch();
+      render();
+      refreshAllInvChallenges();
+      setStatus(`Rodada 1/13 — Elemento Ativo: ❄️ Gelo! Escolha uma carta da sua mão.`);
+    }
+
+    function getElementInvariantStats(elemKey) {
+      const playedSum = playedNumerals[elemKey].reduce((acc, v) => acc + v, 0);
+      const handNumCards = hands[0].filter(c => !c.isMago && c.elem === elemKey);
+      const handSum = handNumCards.reduce((acc, c) => acc + c.val, 0);
+      const handMago = hands[0].some(c => c.isMago && c.elem === elemKey);
+      const oppSum = ELEMENT_INVARIANT_SUM - playedSum - handSum;
+
+      const knownSet = new Set([
+        ...playedNumerals[elemKey],
+        ...handNumCards.map(c => c.val)
+      ]);
+      const oppCards = [];
+      for (let v = 1; v <= 12; v++) {
+        if (!knownSet.has(v)) oppCards.push(v);
+      }
+      const oppMago = (playedMagos[elemKey] === 0 && !handMago);
+      const maxOppVal = oppCards.length > 0 ? Math.max(...oppCards) : 0;
+
+      return {
+        elemKey,
+        playedSum,
+        playedList: [...playedNumerals[elemKey]].sort((a, b) => a - b),
+        handSum,
+        handList: handNumCards.map(c => c.val).sort((a, b) => a - b),
+        oppSum,
+        oppCards,
+        oppCount: oppCards.length,
+        maxOppVal,
+        oppMago
+      };
+    }
+
+    function toggleDetectiveMode() {
+      if (window.playSfx) window.playSfx('click');
+      detectiveHideMode = !detectiveHideMode;
+      document.getElementById("btnToggleDetective").textContent = detectiveHideMode
+        ? "👁️ Revelar Somas Ocultas no Quadro"
+        : "🕵️ Modo Treino Mental: Ocultar Somas Ocultas";
+      renderInvariantPanel();
+    }
+
+    function refreshAllInvChallenges() {
+      // Desafio 1: Escolher um elemento com dados interessantes (preferencialmente o ativo ou com cartas jogadas)
+      const candidates = ELEMENTS.map(e => getElementInvariantStats(e.key));
+      let chosen1 = candidates.find(st => st.elemKey === activeElem && st.oppCount > 0)
+        || candidates.find(st => st.oppCount > 0)
+        || candidates[0];
+
+      // Se já resolveu esse exato estado no Desafio 1, tenta outro elemento
+      const key1Check = `1-${chosen1.elemKey}-${chosen1.playedSum}-${chosen1.handSum}`;
+      if (invSolvedKeys.has(key1Check)) {
+        const alt = candidates.find(st => !invSolvedKeys.has(`1-${st.elemKey}-${st.playedSum}-${st.handSum}`) && st.oppCount > 0);
+        if (alt) chosen1 = alt;
+      }
+
+      const icon1 = ELEMENTS.find(e => e.key === chosen1.elemKey).icon;
+      const key1 = `1-${chosen1.elemKey}-${chosen1.playedSum}-${chosen1.handSum}`;
+      activeChallenges[1] = { elem: chosen1.elemKey, ans: chosen1.oppSum, key: key1 };
+      document.getElementById("invPrompt1").innerHTML =
+        `No elemento <strong>${icon1} ${chosen1.elemKey}</strong> (soma invariante = <strong>78 pts</strong>), já saíram na mesa <strong>${chosen1.playedSum} pts</strong> e você segura <strong>${chosen1.handSum} pts</strong> na sua mão. Qual é a soma exata das cartas numeradas de ${chosen1.elemKey} ocultas nos 3 bots?`;
+      document.getElementById("invInput1").value = "";
+      document.getElementById("invFb1").textContent = "";
+      document.getElementById("invCard1").classList.toggle("solved", invSolvedKeys.has(key1));
+      document.getElementById("invPill1").textContent = invSolvedKeys.has(key1) ? "✅ Deduzido" : "78 − Mesa − Mão";
+
+      // Desafio 2: Invariante Global (312 pts)
+      const totalPlayed = candidates.reduce((s, st) => s + st.playedSum, 0);
+      const totalHand = candidates.reduce((s, st) => s + st.handSum, 0);
+      const totalOpp = GLOBAL_INVARIANT_SUM - totalPlayed - totalHand;
+      const key2 = `2-${totalPlayed}-${totalHand}`;
+      activeChallenges[2] = { ans: totalOpp, key: key2 };
+      document.getElementById("invPrompt2").innerHTML =
+        `O baralho inteiro possui soma invariante <strong>4 × 78 = 312 pts</strong>. Até esta rodada, <strong>${totalPlayed} pts</strong> numerais já foram jogados e você tem <strong>${totalHand} pts</strong> numerais na mão. Quantos pontos numerais restam ao todo nas mãos dos 3 bots?`;
+      document.getElementById("invInput2").value = "";
+      document.getElementById("invFb2").textContent = "";
+      document.getElementById("invCard2").classList.toggle("solved", invSolvedKeys.has(key2));
+      document.getElementById("invPill2").textContent = invSolvedKeys.has(key2) ? "✅ Deduzido" : "312 − Mesa − Mão";
+
+      // Desafio 3: Teto Máximo (Maior carta numeral ainda oculta nos bots no elemento ativo ou em outro com cartas restantes)
+      let chosen3 = candidates.find(st => st.elemKey === activeElem && st.oppCount > 0)
+        || candidates.find(st => st.oppCount > 0)
+        || candidates[0];
+      const icon3 = ELEMENTS.find(e => e.key === chosen3.elemKey).icon;
+      const key3 = `3-${chosen3.elemKey}-${chosen3.playedList.join(',')}-${chosen3.handList.join(',')}`;
+      activeChallenges[3] = { elem: chosen3.elemKey, ans: chosen3.maxOppVal, key: key3 };
+      const playedTxt = chosen3.playedList.length > 0 ? chosen3.playedList.join(", ") : "nenhuma";
+      const handTxt = chosen3.handList.length > 0 ? chosen3.handList.join(", ") : "nenhuma";
+      document.getElementById("invPrompt3").innerHTML =
+        `Eliminando as cartas numeradas de <strong>${icon3} ${chosen3.elemKey}</strong> já jogadas (<em>${playedTxt}</em>) e as da sua mão (<em>${handTxt}</em>), qual é o <strong>maior valor numeral (1 a 12)</strong> que um bot ainda pode possuir nesse elemento? (Digite 0 se todas já saíram)`;
+      document.getElementById("invInput3").value = "";
+      document.getElementById("invFb3").textContent = "";
+      document.getElementById("invCard3").classList.toggle("solved", invSolvedKeys.has(key3));
+      document.getElementById("invPill3").textContent = invSolvedKeys.has(key3) ? "✅ Deduzido" : "Eliminação (1..12)";
+    }
+
+    function checkInvChallenge(num) {
+      const raw = document.getElementById(`invInput${num}`).value;
+      const val = Number(raw);
+      const fb = document.getElementById(`invFb${num}`);
+      const ch = activeChallenges[num];
+
+      if (raw === "" || Number.isNaN(val)) {
+        fb.style.color = "#fde047";
+        fb.textContent = "Digite um número inteiro antes de verificar.";
+        return;
+      }
+
+      if (val === ch.ans) {
+        const isNewSolve = !invSolvedKeys.has(ch.key);
+        invSolvedKeys.add(ch.key);
+        document.getElementById(`invCard${num}`).classList.add("solved");
+        document.getElementById(`invPill${num}`).textContent = "✅ Deduzido";
+
+        let ptsEarned = 0;
+        if (isNewSolve) {
+          ptsEarned = num === 3 ? 4 : 3;
+          if (window.addLogicPoints) {
+            window.addLogicPoints(ptsEarned, `Dedução por Soma Invariante — Desafio ${num}`);
+            if (window.pipaMarkMathGoal) window.pipaMarkMathGoal('deduziu a soma escondida (78)');
+            if (window.logSkill) window.logSkill('Soma invariante (78)', true);
+          }
+        }
+
+        if (!invMedalsEarned[num]) {
+          invMedalsEarned[num] = true;
+          if (num === 1) {
+            const m = document.getElementById("medalInv78");
+            m.classList.add("earned");
+            m.textContent = "🔍 Detetive da Soma 78!";
+          } else if (num === 2) {
+            const m = document.getElementById("medalInv312");
+            m.classList.add("earned");
+            m.textContent = "⚖️ Guardião do Invariante 312!";
+          } else if (num === 3) {
+            const m = document.getElementById("medalInvCeil");
+            m.classList.add("earned");
+            m.textContent = "🧠 Oráculo Elemental!";
+          }
+          if (window.playSfx) window.playSfx('bonus');
+        } else if (window.playSfx) {
+          window.playSfx('success');
+        }
+
+        fb.style.color = "#4ade80";
+        fb.textContent = isNewSolve
+          ? `✅ Dedução perfeita: ${ch.ans} pts! (+${ptsEarned} 🧠 Pontos de Lógica!)`
+          : `✅ Correto: ${ch.ans} pts! (Clique em "Atualizar Desafios" após a próxima jogada para novos pontos.)`;
+      } else {
+        if (window.playSfx) window.playSfx('error');
+        fb.style.color = "#fca5a5";
+        if (num === 1) {
+          const st = getElementInvariantStats(ch.elem);
+          fb.textContent = `❌ Não foi ${val}. Calcule: 78 − ${st.playedSum} (mesa) − ${st.handSum} (sua mão).`;
+        } else if (num === 2) {
+          const allStats = ELEMENTS.map(e => getElementInvariantStats(e.key));
+          const tp = allStats.reduce((s, x) => s + x.playedSum, 0);
+          const th = allStats.reduce((s, x) => s + x.handSum, 0);
+          fb.textContent = `❌ Não foi ${val}. Calcule: 312 − ${tp} (mesa total) − ${th} (sua mão total).`;
+        } else {
+          fb.textContent = `❌ Não foi ${val}. Observe quais cartas de 1 a 12 ainda não foram riscadas nem estão na sua mão.`;
+        }
+      }
+    }
+
+    function playCard(cardIdx) {
+      if (gameOver) return;
+      const pHand = hands[0];
+      const chosen = pHand[cardIdx];
+      const hasMatching = pHand.some(c => !c.isMago && c.elem === activeElem);
+
+      if (hasMatching && !chosen.isMago && chosen.elem !== activeElem) {
+        if (window.playSfx) window.playSfx('error');
+        setStatus(`⚠️ Você tem carta de ${activeElem} na mão! Jogue uma carta de ${activeElem} (ou um Mago).`);
+        return;
+      }
+
+      if (window.playSfx) window.playSfx('click');
+      if (window.pipaMoveMade) window.pipaMoveMade();
+      const roundCards = [chosen];
+      pHand.splice(cardIdx, 1);
+
+      const diff = window.getAiDifficulty ? window.getAiDifficulty() : 'estrategista';
+      for (let b = 1; b <= 3; b++) {
+        const bHand = hands[b];
+        const matching = bHand.filter(c => !c.isMago && c.elem === activeElem);
+        let pick;
+        if (matching.length > 0) {
+          matching.sort((x, y) => x.val - y.val);
+          if (diff === 'aprendiz') pick = matching[0];
+          else if (diff === 'mestre') pick = matching[matching.length - 1];
+          else pick = matching[Math.floor(matching.length / 2)];
+        } else {
+          const nonMagos = bHand.filter(c => !c.isMago);
+          if (diff === 'mestre' && nonMagos.length > 0) {
+            nonMagos.sort((x, y) => x.val - y.val);
+            pick = nonMagos[0];
+          } else {
+            pick = bHand[Math.floor((window.gameRand ? window.gameRand() : Math.random()) * bHand.length)];
+          }
+        }
+        bHand.splice(bHand.indexOf(pick), 1);
+        roundCards.push(pick);
+      }
+
+      let maxActVal = 0;
+      roundCards.forEach(c => {
+        if (!c.isMago && c.elem === activeElem && c.val > maxActVal) maxActVal = c.val;
+      });
+      if (maxActVal === 0) maxActVal = 7;
+
+      roundCards.forEach((c, pIdx) => {
+        playedCounts[c.elem]++;
+        if (c.isMago) {
+          playedMagos[c.elem]++;
+          lastPlays[pIdx] = `🧙 Mago (${c.elem} = +${maxActVal})`;
+          altarTotals[activeElem] += maxActVal;
+          playerContrib[activeElem][pIdx] += maxActVal;
+        } else {
+          playedNumerals[c.elem].push(c.val);
+          lastPlays[pIdx] = `${c.icon} ${c.elem} ${c.val}`;
+          altarTotals[c.elem] += c.val;
+          playerContrib[c.elem][pIdx] += c.val;
+        }
+      });
+
+      // v11: empate não favorece ninguém. Os pontos do altar são divididos entre os empatados
+      // (divisão com resto); o resto fica no altar para a próxima rodada desse elemento.
+      const contribs = playerContrib[activeElem];
+      const bestVal = Math.max(...contribs);
+      const winners = contribs.map((v, i) => (v === bestVal ? i : -1)).filter(i => i >= 0);
+      const altarPts = altarTotals[activeElem];
+      let altarMsg = '';
+      let studentWon = 0;
+      if (bestVal > 0 && winners.length === 1) {
+        scores[winners[0]] += altarPts;
+        altarTotals[activeElem] = 0;
+        if (winners[0] === 0) studentWon = altarPts;
+        altarMsg = `${BOT_NAMES[winners[0]]} levou o altar de ${activeElem} (+${altarPts} pts)!`;
+      } else if (bestVal > 0) {
+        const share = Math.floor(altarPts / winners.length);
+        const rest = altarPts % winners.length;
+        winners.forEach(w => { scores[w] += share; });
+        altarTotals[activeElem] = rest;
+        if (winners.includes(0)) studentWon = share;
+        altarMsg = `Empate no altar de ${activeElem} entre ${winners.map(w => BOT_NAMES[w]).join(' e ')}: ${altarPts} ÷ ${winners.length} = ${share} para cada${rest ? `, resto ${rest} fica no altar` : ''}.`;
+      } else {
+        altarMsg = `Ninguém pontuou no altar de ${activeElem}.`;
+      }
+      playerContrib[activeElem] = [0,0,0,0];
+      if (studentWon > 0 && (!bestAltar || studentWon > bestAltar.pts)) {
+        bestAltar = { pts: studentWon, desc: `Rodada ${round}: altar de ${activeElem} (+${studentWon} pts).` };
+      }
+
+      if (studentWon > 0 && window.playSfx) window.playSfx('bonus');
+
+      if (round >= 13) {
+        gameOver = true;
+        render();
+        refreshAllInvChallenges();
+        const maxSc = Math.max(...scores);
+        const champs = scores.map((v, i) => (v === maxSc ? i : -1)).filter(i => i >= 0);
+        let result = 'loss';
+        if (champs.length === 1 && champs[0] === 0) result = 'win';
+        else if (champs.includes(0)) result = 'draw';
+        setStatus(champs.length === 1
+          ? `🏁 Fim das 13 rodadas! ${altarMsg} Campeão: ${BOT_NAMES[champs[0]]} com ${maxSc} pontos.`
+          : `🏁 Fim das 13 rodadas! ${altarMsg} Empate no topo entre ${champs.map(i => BOT_NAMES[i]).join(' e ')} (${maxSc} pontos).`);
+        if (window.pipaEndMatch) window.pipaEndMatch({
+          result,
+          detail: `Você <strong>${scores[0]}</strong> • Fogo ${scores[1]} • Terra ${scores[2]} • Vento ${scores[3]}`,
+          best: bestAltar ? bestAltar.desc : '',
+          rematch: initGame
+        });
+        return;
+      }
+
+      round++;
+      activeElem = ELEMENTS[(round - 1) % 4].key;
+      const actIcon = ELEMENTS[(round - 1) % 4].icon;
+      render();
+      refreshAllInvChallenges();
+      setStatus(`${altarMsg} Rodada ${round}/13 — elemento da rodada: ${actIcon} ${activeElem}.`);
+    }
+
+    function renderInvariantPanel() {
+      const grid = document.getElementById("invLedgerGrid");
+      if (!grid) return;
+
+      const statsList = ELEMENTS.map(el => ({
+        ...el,
+        ...getElementInvariantStats(el.key)
+      }));
+
+      const totalPlayed = statsList.reduce((s, x) => s + x.playedSum, 0);
+      const totalHand = statsList.reduce((s, x) => s + x.handSum, 0);
+      const totalOpp = GLOBAL_INVARIANT_SUM - totalPlayed - totalHand;
+
+      const elemCardsHtml = statsList.map(st => {
+        const isAct = st.key === activeElem && !gameOver;
+        let chipsHtml = "";
+        for (let v = 1; v <= 12; v++) {
+          if (st.playedList.includes(v)) {
+            chipsHtml += `<span class="num-chip played" title="Já jogada">${v}</span>`;
+          } else if (st.handList.includes(v)) {
+            chipsHtml += `<span class="num-chip mine" title="Na sua mão">${v}</span>`;
+          } else {
+            chipsHtml += `<span class="num-chip unknown" title="Oculta nos bots">${detectiveHideMode ? '?' : v}</span>`;
+          }
+        }
+
+        const hiddenDisplay = detectiveHideMode
+          ? `<span class="inv-hidden-val">78 − ${st.playedSum} − ${st.handSum} = ?</span>`
+          : `<span class="inv-hidden-val">${st.oppSum} pts (${st.oppCount} cartas)</span>`;
+
+        const exactDeductionNote = (!detectiveHideMode && st.oppCount === 1)
+          ? `<div style="color:#4ade80;font-weight:800;font-size:0.75rem;margin-top:3px;">🎯 Carta única deduzida: ${st.oppSum}!</div>`
+          : (!detectiveHideMode && st.oppCount === 0)
+            ? `<div style="color:#94a3b8;font-size:0.74rem;margin-top:3px;">✅ Todas as 12 numerais reveladas!</div>`
+            : `<div style="color:#a5b4fc;font-size:0.74rem;margin-top:3px;">Mago 🧙: ${st.oppMago ? 'Ainda oculto' : 'Já localizado'}</div>`;
+
+        return `
+          <div class="inv-elem-box ${isAct ? 'active-inv' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <strong style="color:#f8fafc;">${st.icon} ${st.key} (Invariante: 78)</strong>
+              ${isAct ? '<span class="badge badge-both" style="font-size:0.65rem;padding:2px 6px;">ATIVO</span>' : ''}
+            </div>
+            <div class="inv-row"><span>Soma na Mesa:</span><strong>${st.playedSum} pts</strong></div>
+            <div class="inv-row"><span>Sua Mão:</span><strong>${st.handSum} pts</strong></div>
+            <div class="inv-row"><span>Oculto nos Bots:</span>${hiddenDisplay}</div>
+            ${exactDeductionNote}
+            <div class="inv-played-strip">${chipsHtml}</div>
+          </div>
+        `;
+      }).join("");
+
+      const globalHidden = detectiveHideMode
+        ? `<span class="inv-hidden-val">312 − ${totalPlayed} − ${totalHand} = ?</span>`
+        : `<span class="inv-hidden-val">${totalOpp} pts</span>`;
+
+      const globalBoxHtml = `
+        <div class="inv-elem-box global-box">
+          <div style="margin-bottom:4px;"><strong style="color:#7dd3fc;">🌐 Soma Invariante Global (312)</strong></div>
+          <div class="inv-row"><span>Total na Mesa (4 elem.):</span><strong>${totalPlayed} pts</strong></div>
+          <div class="inv-row"><span>Total na Sua Mão:</span><strong>${totalHand} pts</strong></div>
+          <div class="inv-row"><span>Total Oculto nos 3 Bots:</span>${globalHidden}</div>
+          <div style="font-size:0.74rem;color:#bae6fd;margin-top:6px;">
+            Legenda das fichas:<br/>
+            <span class="num-chip played">riscado</span> Mesa &nbsp;
+            <span class="num-chip mine">azul</span> Sua mão &nbsp;
+            <span class="num-chip unknown">amarelo</span> Bots
+          </div>
+        </div>
+      `;
+
+      grid.innerHTML = elemCardsHtml + globalBoxHtml;
+    }
+
+    function render() {
+      scores.forEach((s, i) => document.getElementById(`sc${i}`).textContent = s);
+      document.getElementById("roundNum").textContent = round;
+
+      const ag = document.getElementById("altarsGrid");
+      ag.innerHTML = "";
+      ELEMENTS.forEach(el => {
+        const isAct = el.key === activeElem && !gameOver;
+        const card = document.createElement("div");
+        card.className = `altar-card ${isAct ? 'active-element' : ''}`;
+        const cArr = playerContrib[el.key];
+        card.innerHTML = `
+          <div style="font-size:1.5rem;">${el.icon}</div>
+          <strong>Altar de ${el.key}</strong> ${isAct ? '<span class="badge badge-both">ATIVO</span>' : ''}
+          <div class="altar-sum">${altarTotals[el.key]} pts</div>
+          <small style="color:#475569;">Você: ${cArr[0]} | Fogo: ${cArr[1]}<br>Terra: ${cArr[2]} | Vento: ${cArr[3]}</small>
+        `;
+        ag.appendChild(card);
+      });
+
+      const og = document.getElementById("opponentsGrid");
+      og.innerHTML = [1, 2, 3].map(idx => `
+        <div class="opp-card">
+          <strong>${BOT_NAMES[idx]}</strong> — <span style="color:#1d4ed8;font-weight:700;">${scores[idx]} pts</span><br>
+          <span style="color:#475569;">Cartas na mão: <strong>${hands[idx].length}/13</strong></span><br>
+          <span style="color:#334155;">Última jogada: <strong>${lastPlays[idx]}</strong></span>
+        </div>
+      `).join("");
+
+      const ft = document.getElementById("fractionTracker");
+      const totalUnplayed = 52 - Object.values(playedCounts).reduce((a, b) => a + b, 0);
+      ft.innerHTML = ELEMENTS.map(el => {
+        const rem = 13 - playedCounts[el.key];
+        const d = totalUnplayed > 0 ? gcd(rem, totalUnplayed) : 1;
+        const simp = totalUnplayed > 0 ? `${rem/d}/${totalUnplayed/d}` : "0";
+        const pct = totalUnplayed > 0 ? ((rem / totalUnplayed) * 100).toFixed(0) : "0";
+        return `
+          <div class="tracker-pill">
+            <strong>${el.icon} ${el.key}:</strong> ${rem}/13 cartas restantes<br>
+            <span style="color:#1e40af;font-weight:700;">Fração do monte: ${rem}/${totalUnplayed} (${simp} • ${pct}%)</span>
+          </div>
+        `;
+      }).join("");
+
+      const handCountEl = document.getElementById("handCountBadge");
+      const handSumEl = document.getElementById("handNumSum");
+      if (handCountEl) handCountEl.textContent = hands[0].length;
+      if (handSumEl) handSumEl.textContent = hands[0].reduce((s, c) => s + (c.isMago ? 0 : c.val), 0);
+
+      const hg = document.getElementById("playerHand");
+      hg.innerHTML = "";
+      hands[0].forEach((c, idx) => {
+        const div = document.createElement("div");
+        const isMatch = !gameOver && (c.isMago || c.elem === activeElem);
+        div.className = `elem-card ${c.isMago ? 'el-Mago' : 'el-' + c.elem} ${isMatch ? 'active-match' : ''}`;
+        div.onclick = () => playCard(idx);
+        div.innerHTML = `
+          <span style="font-size:0.75rem;">${c.isMago ? 'MAGO' : c.elem.toUpperCase()}</span>
+          <span style="font-size:1.7rem;">${c.icon}</span>
+          <span style="font-size:1.2rem;">${c.isMago ? '★' : c.val}</span>
+        `;
+        hg.appendChild(div);
+      });
+
+      renderInvariantPanel();
+    }
+
+    function setStatus(msg) { document.getElementById("statusBanner").textContent = msg; }
+    initGame();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formas e Cores — Laboratório PIPA (6º Ano)</title>
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .fc-layout {
+      display: grid;
+      grid-template-columns: minmax(310px, 1.2fr) minmax(290px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .fc-layout { grid-template-columns: 1fr; }
+    }
+    .grid-22 {
+      display: grid;
+      grid-template-columns: repeat(22, 1fr);
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+      background: #cbd5e1;
+      border: 3px solid #1e293b;
+      gap: 1px;
+    }
+    .cell-22 {
+      background: #ffffff;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.08s;
+    }
+    .cell-22.corner-1::after {
+      content: "★";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      color: #2563eb;
+    }
+    .cell-22.corner-2::after {
+      content: "★";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      color: #dc2626;
+    }
+    .cell-22.valid-corner-hint {
+      background: #fef9c3 !important;
+      box-shadow: inset 0 0 0 1.5px #eab308;
+    }
+    .cell-22.p1 { background: #2563eb; }
+    .cell-22.p2 { background: #dc2626; }
+    .cell-22.preview-ok { background: #93c5fd !important; outline: 1.5px solid #1d4ed8; }
+    .cell-22.preview-bad { background: #fca5a5 !important; outline: 1.5px solid #b91c1c; }
+
+    /* Realce das bordas externas (contagem de perímetro) */
+    .cell-22.perim-mode.p1 {
+      background: #1d4ed8;
+      box-shadow: inset 0 0 0 1.5px #fde047;
+    }
+    .cell-22.perim-mode.preview-ok {
+      background: #60a5fa !important;
+      box-shadow: inset 0 0 0 2px #f59e0b;
+    }
+
+    .pieces-tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-height: 365px;
+      overflow-y: auto;
+      padding: 6px;
+      background: #f8fafc;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+    }
+    .piece-card {
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 7px;
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      min-width: 72px;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .piece-card:hover { transform: translateY(-1px); border-color: #60a5fa; }
+    .piece-card.selected { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 2px #93c5fd; }
+    .piece-card.mission-target { border-color: #f59e0b; background: #fffbeb; }
+    .piece-card.mission-target.selected { border-color: #2563eb; background: #eff6ff; }
+    .mini-shape {
+      display: grid;
+      gap: 1px;
+    }
+    .mini-sq { width: 9px; height: 9px; border-radius: 1px; }
+    .piece-metrics {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #334155;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .piece-metrics span.p-tag {
+      color: #0f766e;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .filter-chip {
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .filter-chip.active {
+      background: #1d4ed8;
+      color: #fff;
+      border-color: #1e40af;
+    }
+
+    .selected-inspector {
+      background: #f0fdfa;
+      border: 1.5px solid #5eead4;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 9px;
+      font-size: 0.82rem;
+      color: #115e59;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .touch-confirm-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 10px;
+    }
+
+    /* =========================================================
+       PAINEL DE MISSÕES DE ISOPERIMETRIA — 6º ANO
+       ========================================================= */
+    .iso-panel {
+      margin-top: 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      border: 2px solid #0d9488;
+      padding: 16px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
+    }
+    .iso-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .iso-title {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: #5eead4;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .iso-medals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .iso-medal {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(148,163,184,0.4);
+      color: #cbd5e1;
+      transition: 0.25s;
+    }
+    .iso-medal.earned {
+      background: linear-gradient(135deg, #99f6e4, #0d9488);
+      color: #042f2e;
+      border-color: #5eead4;
+      box-shadow: 0 0 12px rgba(45, 212, 191, 0.45);
+    }
+    .iso-missions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .iso-card {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 0.83rem;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .iso-card.completed {
+      border-color: #34d399;
+      background: rgba(6, 78, 59, 0.35);
+    }
+    .iso-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      color: #fde047;
+    }
+    .iso-status-pill {
+      font-size: 0.71rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .iso-card.completed .iso-status-pill {
+      background: #10b981;
+      border-color: #6ee7b7;
+      color: #022c22;
+    }
+    .iso-progress-bar {
+      width: 100%;
+      height: 7px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    .iso-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0d9488, #38bdf8);
+      transition: width 0.3s ease;
+    }
+    .iso-card.completed .iso-progress-fill {
+      background: linear-gradient(90deg, #10b981, #a3e635);
+    }
+    .iso-lab-bar {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed #475569;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .iso-btn {
+      background: #0d9488;
+      color: #fff;
+      border: 1.5px solid #5eead4;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.81rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .iso-btn:hover { background: #0f766e; }
+    .iso-btn.secondary {
+      background: #1d4ed8;
+      border-color: #93c5fd;
+    }
+    .iso-btn.secondary:hover { background: #1e40af; }
+
+    .iso-drawer {
+      margin-top: 10px;
+      background: #1e293b;
+      border: 1.5px solid #5eead4;
+      border-radius: 12px;
+      padding: 12px;
+      display: none;
+      font-size: 0.84rem;
+    }
+    .iso-drawer.open { display: block; }
+    .iso-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .iso-sample-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 9px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .iso-sample-grid {
+      display: grid;
+      gap: 2px;
+      padding: 4px;
+      background: #1e293b;
+      border-radius: 6px;
+    }
+    .iso-sample-cell {
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
+    }
+    .iso-quiz-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .iso-quiz-row input {
+      width: 82px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 2px solid #5eead4;
+      background: #0f172a;
+      color: #fff;
+      font-weight: 800;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🧩 Formas e Cores (Mind Lab Digital)</h1>
+        <span>6º Ano • Poliominós, Área (22×22 = 484), Perímetro e Missões de Isoperimetria</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Reiniciar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box">
+      <strong>Área vs. Perímetro (Isoperimetria no 6º Ano):</strong> Cada quadradinho mede <strong>1 unidade de área (1 u²)</strong> e cada lado externo livre mede <strong>1 unidade de comprimento (1 u)</strong>. Como peças da mesma cor só se tocam pelas quinas, nenhuma borda desaparece: formas com <strong>mesma área</strong> podem ter <strong>perímetros diferentes</strong> (ex.: <em>Tet-O</em> tem A=4 e P=8, enquanto <em>Tet-I</em> tem A=4 e P=10), e formas com <strong>mesmo perímetro</strong> podem ter <strong>áreas diferentes</strong>!
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como Jogar — Formas e Cores</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> Encaixar seus <strong>21 poliominós</strong> no tabuleiro 22×22 para conquistar a maior área e completar as <strong>3 Missões de Isoperimetria</strong>.</li>
+        <li><strong>Passo 1 (Canto Inicial):</strong> Posicione sua <strong>primeira peça</strong> cobrindo o canto marcado com a estrela azul (★) no canto superior esquerdo.</li>
+        <li><strong>Passo 2 (Regra dos Vértices):</strong> As peças seguintes da sua cor devem tocar peças suas <strong>apenas pelos vértices (quinas)</strong>, <em>nunca</em> pelos lados!</li>
+        <li><strong>Passo 3 (Girar, Espelhar & Raio-X Geométrico):</strong> Use <strong>Girar (R)</strong> e <strong>Espelhar (E)</strong>. Inspecione a <strong>Área (A)</strong> e o <strong>Perímetro (P)</strong> de cada peça no inventário e cumpra as missões abaixo!</li>
+      </ol>
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+      <div class="badge badge-6" style="font-size:0.92rem;padding:8px 13px;">🔵 Azul (Você): <strong>A = <span id="score1">0</span>/89 u²</strong> (<span id="frac1">0/484</span>) • <strong>P = <span id="perim1">0</span> u</strong></div>
+      <div class="badge badge-both" style="font-size:0.92rem;padding:8px 13px;">🔴 Vermelho (IA): <strong>A = <span id="score2">0</span>/89 u²</strong> (<span id="frac2">0/484</span>) • <strong>P = <span id="perim2">0</span> u</strong></div>
+    </div>
+
+    <div class="status-wrap">
+      <div class="status-banner" id="statusBanner">Sua vez (Azul): Sua primeira peça deve cobrir o canto superior esquerdo (★)!</div>
+      <button type="button" class="btn-speak-status" onclick="speakElement('statusBanner')" title="Ouvir mensagem atual">🔊 Ouvir</button>
+    </div>
+
+    <div class="fc-layout">
+      <div class="panel">
+        <div class="grid-22" id="boardGrid" onmouseleave="clearHoverPreview()"></div>
+        <div class="touch-confirm-bar" id="touchBar">
+          <span style="font-size:0.84rem;color:#1e3a8a;font-weight:700;" id="previewStatus">Toque na grade para pré-visualizar sua peça (ou use R / E).</span>
+          <button type="button" class="btn btn-secondary" id="btnConfirmPlace" style="padding:6px 12px;font-size:0.84rem;display:none;" onclick="confirmPreviewPlace()">✅ Confirmar Encaixe</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;">
+          <button class="btn btn-primary" onclick="rotatePiece()" title="Atalho: tecla R">🔄 Girar 90° (R)</button>
+          <button class="btn btn-secondary" onclick="flipPiece()" title="Atalho: tecla E">🪞 Espelhar (E)</button>
+          <button class="btn btn-accent" id="btnCorners" onclick="toggleCornersHint()">🔍 Quinas</button>
+          <button class="btn btn-purple" id="btnPerimView" onclick="togglePerimeterOverlay()">📏 Contar Bordas</button>
+          <button class="btn btn-outline" onclick="passTurn()">⏭️ Passar</button>
+        </div>
+
+        <div class="selected-inspector" id="selectedInspector">
+          <span>📐 Peça selecionada: <strong>Mono</strong></span>
+          <span>Área: <strong>1 u²</strong> • Perímetro: <strong>4 u</strong></span>
+        </div>
+
+        <div class="filter-bar" id="filterBar">
+          <button type="button" class="filter-chip active" data-filter="all" onclick="setPieceFilter('all')">Todas (<span id="remCount">21</span>)</button>
+          <button type="button" class="filter-chip" data-filter="area4" onclick="setPieceFilter('area4')">Área = 4 u² (P=8 ou 10)</button>
+          <button type="button" class="filter-chip" data-filter="perim10" onclick="setPieceFilter('perim10')">Perímetro = 10 u (A=4 ou 5)</button>
+          <button type="button" class="filter-chip" data-filter="perim8" onclick="setPieceFilter('perim8')">Perímetro = 8 u (A=3 ou 4)</button>
+        </div>
+
+        <div class="pieces-tray" id="piecesTray"></div>
+      </div>
+    </div>
+
+    <!-- PAINEL DE MISSÕES DE ISOPERIMETRIA -->
+    <section class="iso-panel" id="isoPanel" aria-label="Missões de Isoperimetria">
+      <div class="iso-header">
+        <div class="iso-title">
+          <span>📏 Missões de Isoperimetria — Área vs. Perímetro na Malha</span>
+        </div>
+        <div class="iso-medals">
+          <span class="iso-medal" id="medalIsoArea">📐 Explorador de Área (Bloqueada)</span>
+          <span class="iso-medal" id="medalIsoPerim">📏 Mestre Isoperimétrico (Bloqueada)</span>
+          <span class="iso-medal" id="medalIsoFrontier">🏰 Arquiteto de Fronteiras (Bloqueada)</span>
+        </div>
+      </div>
+
+      <div class="iso-missions-grid">
+        <div class="iso-card" id="missionCard1">
+          <div>
+            <div class="iso-card-head">
+              <span>Missão 1: Mesma Área (4 u²), Perímetros ≠</span>
+              <span class="iso-status-pill" id="m1Pill">0/2 peças</span>
+            </div>
+            <p style="color:#cbd5e1;margin-top:5px;">
+              Encaixe no tabuleiro <strong>duas peças de Área 4 u²</strong> com perímetros diferentes: o quadrado compacto <strong>Tet-O (P = 8 u)</strong> e um tetraminó alongado <strong>(P = 10 u)</strong>.
+            </p>
+          </div>
+          <div>
+            <div style="font-size:0.75rem;color:#93c5fd;margin-bottom:4px;" id="m1Detail">Faltam: Tet-O (A=4, P=8) e Tetraminó P=10 (A=4, P=10)</div>
+            <div class="iso-progress-bar"><div class="iso-progress-fill" id="m1Bar" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="iso-card" id="missionCard2">
+          <div>
+            <div class="iso-card-head">
+              <span>Missão 2: Mesmo Perímetro (10 u), Áreas ≠</span>
+              <span class="iso-status-pill" id="m2Pill">0/2 peças</span>
+            </div>
+            <p style="color:#cbd5e1;margin-top:5px;">
+              Encaixe duas formas <strong>isoperimétricas de Perímetro 10 u</strong> com áreas distintas: um tetraminó <strong>(A = 4 u², P = 10 u)</strong> e o pentaminó compacto <strong>Pent-P (A = 5 u², P = 10 u)</strong>.
+            </p>
+          </div>
+          <div>
+            <div style="font-size:0.75rem;color:#93c5fd;margin-bottom:4px;" id="m2Detail">Faltam: Tetraminó (A=4, P=10) e Pent-P (A=5, P=10)</div>
+            <div class="iso-progress-bar"><div class="iso-progress-fill" id="m2Bar" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="iso-card" id="missionCard3">
+          <div>
+            <div class="iso-card-head">
+              <span>Missão 3: Fronteira Azul ≥ 40 unidades</span>
+              <span class="iso-status-pill" id="m3Pill">0 / 40 u</span>
+            </div>
+            <p style="color:#cbd5e1;margin-top:5px;">
+              Expanda seu território conectado pelas quinas até que a soma dos perímetros das suas peças no tabuleiro atinja <strong>40 u ou mais</strong>.
+            </p>
+          </div>
+          <div>
+            <div style="font-size:0.75rem;color:#93c5fd;margin-bottom:4px;" id="m3Detail">Perímetro atual do território Azul: 0 u (faltam 40 u)</div>
+            <div class="iso-progress-bar"><div class="iso-progress-fill" id="m3Bar" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="iso-lab-bar">
+        <span style="font-size:0.78rem;color:#cbd5e1;">
+          <strong>Dica:</strong> Use os filtros do inventário (<em>Área = 4 u²</em> ou <em>Perímetro = 10 u</em>) para localizar rapidamente as peças das missões!
+        </span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="iso-btn secondary" onclick="toggleIsoComparator()">🔬 Comparador Visual (A vs. P)</button>
+          <button type="button" class="iso-btn" onclick="toggleIsoQuiz()">🎯 Desafio de Isoperimetria (+2 🧠)</button>
+        </div>
+      </div>
+
+      <!-- Comparador Visual Isoperimétrico -->
+      <div class="iso-drawer" id="isoCompareDrawer">
+        <div style="font-weight:800;color:#5eead4;margin-bottom:6px;">
+          🔬 Laboratório Visual: Por que o Perímetro muda quando a Área fica igual?
+        </div>
+        <p style="color:#cbd5e1;font-size:0.8rem;">
+          Quando dois quadradinhos encostam por um lado, <strong>2 bordas internas deixam de fazer parte do contorno externo</strong>. Quanto mais compacta a forma (como o <em>Tet-O</em> ou o <em>Pent-P</em>), menor é seu perímetro!
+        </p>
+        <div class="iso-compare-grid" id="isoCompareCards"></div>
+      </div>
+
+      <!-- Desafio Matemático de Isoperimetria -->
+      <div class="iso-drawer" id="isoQuizDrawer">
+        <div id="isoQuizQuestion" style="font-weight:700;color:#fde047;"></div>
+        <div class="iso-quiz-row">
+          <span>Sua resposta:</span>
+          <input type="number" id="isoQuizInput" min="0" max="500" placeholder="?" />
+          <span id="isoQuizUnit" style="font-weight:700;">u</span>
+          <button type="button" class="iso-btn" onclick="checkIsoQuiz()">✅ Verificar</button>
+          <button type="button" class="iso-btn secondary" onclick="nextIsoQuiz()">↻ Outro Desafio</button>
+          <span id="isoQuizFeedback" style="font-weight:700;"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Formas e Cores</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('rulesModal')">🔊 Ouvir</button>
+      </div>
+      <p><strong>Objetivo:</strong> Encaixar o maior número possível dos seus <strong>21 poliominós</strong> no tabuleiro 22×22, conquistando a maior área e completando as <strong>Missões de Isoperimetria</strong>.</p>
+      <ol>
+        <li><strong>Primeira Peça:</strong> Deve cobrir obrigatoriamente o canto marcado com estrela (canto superior esquerdo para Azul; canto inferior direito para Vermelho).</li>
+        <li><strong>Regra de Conexão (Vértices):</strong> Toda peça nova da sua cor deve tocar pelo menos um <strong>vértice (quina diagonal)</strong> de outra peça sua, mas <strong>NUNCA pode encostar lado com lado</strong> em uma peça da sua própria cor!</li>
+        <li><strong>Missões de Isoperimetria:</strong>
+          <ul>
+            <li><strong>Missão 1 (+3 🧠):</strong> Coloque duas peças de <strong>Área 4 u²</strong> com perímetros diferentes (<em>Tet-O</em> com P=8 u e um tetraminó alongado com P=10 u).</li>
+            <li><strong>Missão 2 (+3 🧠):</strong> Coloque duas peças de <strong>Perímetro 10 u</strong> com áreas diferentes (um tetraminó A=4 u² e o <em>Pent-P</em> A=5 u²).</li>
+            <li><strong>Missão 3 (+4 🧠):</strong> Alcance um território Azul com <strong>Perímetro total ≥ 40 u</strong>.</li>
+          </ul>
+        </li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    const BASE_SHAPES = [
+      { id: 1, name: "Mono", coords: [[0,0]] },
+      { id: 2, name: "Domi", coords: [[0,0],[0,1]] },
+      { id: 3, name: "Tri-I", coords: [[0,0],[0,1],[0,2]] },
+      { id: 4, name: "Tri-L", coords: [[0,0],[1,0],[1,1]] },
+      { id: 5, name: "Tet-I", coords: [[0,0],[0,1],[0,2],[0,3]] },
+      { id: 6, name: "Tet-O", coords: [[0,0],[0,1],[1,0],[1,1]] },
+      { id: 7, name: "Tet-T", coords: [[0,0],[0,1],[0,2],[1,1]] },
+      { id: 8, name: "Tet-L", coords: [[0,0],[1,0],[2,0],[2,1]] },
+      { id: 9, name: "Tet-Z", coords: [[0,0],[0,1],[1,1],[1,2]] },
+      { id: 10, name: "Pent-I", coords: [[0,0],[0,1],[0,2],[0,3],[0,4]] },
+      { id: 11, name: "Pent-L", coords: [[0,0],[1,0],[2,0],[3,0],[3,1]] },
+      { id: 12, name: "Pent-P", coords: [[0,0],[0,1],[1,0],[1,1],[2,0]] },
+      { id: 13, name: "Pent-U", coords: [[0,0],[0,2],[1,0],[1,1],[1,2]] },
+      { id: 14, name: "Pent-V", coords: [[0,0],[1,0],[2,0],[2,1],[2,2]] },
+      { id: 15, name: "Pent-W", coords: [[0,0],[1,0],[1,1],[2,1],[2,2]] },
+      { id: 16, name: "Pent-X", coords: [[0,1],[1,0],[1,1],[1,2],[2,1]] },
+      { id: 17, name: "Pent-Y", coords: [[0,1],[1,0],[1,1],[2,1],[3,1]] },
+      { id: 18, name: "Pent-Z", coords: [[0,0],[0,1],[1,1],[2,1],[2,2]] },
+      { id: 19, name: "Pent-F", coords: [[0,1],[0,2],[1,0],[1,1],[2,1]] },
+      { id: 20, name: "Pent-T", coords: [[0,0],[0,1],[0,2],[1,1],[2,1]] },
+      { id: 21, name: "Pent-N", coords: [[0,0],[1,0],[1,1],[2,1],[3,1]] }
+    ];
+
+    // v11: tabuleiro grande (22×22 = 484) ou "conquista de ilhas" rápida (14×14 = 196)
+    let SIZE = localStorage.getItem('pipa6_fc_small') === 'true' ? 14 : 22;
+    let TOTAL = SIZE * SIZE;
+    let biggestPiece = null;
+
+    function setSmallBoard(on) {
+      localStorage.setItem('pipa6_fc_small', String(!!on));
+      SIZE = on ? 14 : 22;
+      TOTAL = SIZE * SIZE;
+      initGame();
+    }
+    let board = [];
+    let p1Pieces = [];
+    let p2Pieces = [];
+    let p1PlacedHistory = [];
+    let p2PlacedHistory = [];
+    let selectedIdx = 0;
+    let currentCoords = [];
+    let pieceFilter = 'all';
+    let hoverAnchor = null;
+    let lockedAnchor = null;
+    let showCorners = false;
+    let showPerimeterOverlay = false;
+    let turn = 1;
+    let passed = { 1: false, 2: false };
+    let gameOver = false;
+
+    // Estado de Missões de Isoperimetria
+    let m1Awarded = false;
+    let m2Awarded = false;
+    let m3Awarded = false;
+    let isoQuizIdx = 0;
+    let isoQuizSolvedSet = new Set();
+
+    const ISO_QUIZZES = [
+      {
+        q: "🧠 Desafio 1 (Mesma Área): O quadrado Tet-O e a barra Tet-I têm ambos Área = 4 u². Se o Tet-O tem Perímetro = 8 u, qual é o Perímetro do Tet-I (em unidades)?",
+        ans: 10,
+        unit: "u",
+        hint: "Conte os lados externos dos 4 quadradinhos em fila: 4 em cima + 4 embaixo + 1 na esquerda + 1 na direita = 10 u."
+      },
+      {
+        q: "🧠 Desafio 2 (Mesmo Perímetro): O pentaminó Pent-P tem Área = 5 u² e Perímetro = 10 u. Um tetraminó em L (Tet-L) também tem Perímetro = 10 u. Qual é a Área do Tet-L?",
+        ans: 4,
+        unit: "u²",
+        hint: "Todo tetraminó é formado por 4 quadradinhos unitários, logo Área = 4 u² (mesmo tendo o mesmo perímetro 10 u do Pent-P!)."
+      },
+      {
+        q: "🧠 Desafio 3 (Perímetro Combinado): No seu tabuleiro Azul, você encaixou pelas quinas um Tri-L (P = 8 u), um Tet-O (P = 8 u) e um Pent-X (P = 12 u). Qual é o Perímetro total desse território Azul?",
+        ans: 28,
+        unit: "u",
+        hint: "Como peças da mesma cor só tocam pelas quinas (sem lados encostados), basta somar: 8 + 8 + 12 = 28 u."
+      },
+      {
+        q: "🧠 Desafio 4 (Contorno Máximo): Todos os pentaminós têm Área = 5 u². Enquanto o Pent-P tem Perímetro = 10 u, qual é o Perímetro do Pent-X (formato de cruz)?",
+        ans: 12,
+        unit: "u",
+        hint: "O Pent-X tem 4 pontas salientes, cada uma com 3 lados livres: 4 × 3 = 12 u."
+      }
+    ];
+
+    function calcShapePerimeter(coords) {
+      const set = new Set(coords.map(([r, c]) => `${r},${c}`));
+      let perim = 0;
+      coords.forEach(([r, c]) => {
+        [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([nr, nc]) => {
+          if (!set.has(`${nr},${nc}`)) perim++;
+        });
+      });
+      return perim;
+    }
+
+    function computeBoardPerimeter(player) {
+      let perim = 0;
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (board[r][c] !== player) continue;
+          [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([nr, nc]) => {
+            if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE || board[nr][nc] !== player) {
+              perim++;
+            }
+          });
+        }
+      }
+      return perim;
+    }
+
+    function gcd(a, b) {
+      while (b !== 0) { const t = b; b = a % b; a = t; }
+      return a;
+    }
+
+    function formatAreaFraction(sq) {
+      if (sq === 0) return `0/${TOTAL} • 0%`;
+      const d = gcd(sq, TOTAL);
+      const num = sq / d;
+      const den = TOTAL / d;
+      const pct = ((sq / TOTAL) * 100).toFixed(1).replace('.', ',');
+      return `${num}/${den} • ${pct}%`;
+    }
+
+    function normalize(coords) {
+      const minR = Math.min(...coords.map(c => c[0]));
+      const minC = Math.min(...coords.map(c => c[1]));
+      return coords.map(([r, c]) => [r - minR, c - minC]);
+    }
+
+    function enrichShape(s) {
+      const norm = normalize(s.coords);
+      return {
+        ...s,
+        coords: norm,
+        area: norm.length,
+        perim: calcShapePerimeter(norm)
+      };
+    }
+
+    function initGame() {
+      board = Array.from({length: SIZE}, () => Array(SIZE).fill(0));
+      biggestPiece = null;
+      if (window.pipaNewMatch) window.pipaNewMatch();
+      p1Pieces = BASE_SHAPES.map(enrichShape);
+      p2Pieces = BASE_SHAPES.map(enrichShape);
+      p1PlacedHistory = [];
+      p2PlacedHistory = [];
+      selectedIdx = 0;
+      currentCoords = p1Pieces[0].coords;
+      pieceFilter = 'all';
+      hoverAnchor = null;
+      lockedAnchor = null;
+      showCorners = false;
+      showPerimeterOverlay = false;
+      turn = 1;
+      passed = { 1: false, 2: false };
+      gameOver = false;
+      document.getElementById("btnCorners").textContent = "🔍 Quinas";
+      document.getElementById("btnPerimView").textContent = "📏 Contar Bordas";
+      document.querySelectorAll(".filter-chip").forEach(ch => {
+        ch.classList.toggle("active", ch.dataset.filter === "all");
+      });
+      renderBoard();
+      renderTray();
+      updateSelectedInspector();
+      updateScores();
+      updateIsoMissions();
+      renderIsoComparator();
+      setStatus("Sua vez (Azul): Sua primeira peça deve cobrir o canto superior esquerdo (★)!");
+    }
+
+    function setPieceFilter(filterName) {
+      if (window.playSfx) window.playSfx('click');
+      pieceFilter = filterName;
+      document.querySelectorAll(".filter-chip").forEach(ch => {
+        ch.classList.toggle("active", ch.dataset.filter === filterName);
+      });
+      renderTray();
+    }
+
+    function updateSelectedInspector() {
+      const el = document.getElementById("selectedInspector");
+      if (!el) return;
+      if (p1Pieces.length === 0 || !p1Pieces[selectedIdx]) {
+        el.innerHTML = `<span>📐 Todas as 21 peças utilizadas!</span><span>Perímetro total: <strong>${computeBoardPerimeter(1)} u</strong></span>`;
+        return;
+      }
+      const p = p1Pieces[selectedIdx];
+      let isoNote = "";
+      if (p.area === 4 && p.perim === 8) isoNote = " • <em>Forma mais compacta para A=4!</em>";
+      else if (p.area === 4 && p.perim === 10) isoNote = " • <em>Alvo Missão 1 & 2!</em>";
+      else if (p.area === 5 && p.perim === 10) isoNote = " • <em>Isoperimétrica com A=4 (P=10)!</em>";
+      el.innerHTML = `<span>📐 Peça: <strong>${p.name}</strong>${isoNote}</span><span>Área: <strong>${p.area} u²</strong> • Perímetro: <strong>${p.perim} u</strong></span>`;
+    }
+
+    function rotatePiece() {
+      if (p1Pieces.length === 0) return;
+      if (window.playSfx) window.playSfx('click');
+      currentCoords = normalize(currentCoords.map(([r, c]) => [c, -r]));
+      renderBoard();
+      updateTouchBar();
+    }
+
+    function flipPiece() {
+      if (p1Pieces.length === 0) return;
+      if (window.playSfx) window.playSfx('click');
+      currentCoords = normalize(currentCoords.map(([r, c]) => [r, -c]));
+      renderBoard();
+      updateTouchBar();
+    }
+
+    function toggleCornersHint() {
+      if (window.playSfx) window.playSfx('click');
+      showCorners = !showCorners;
+      document.getElementById("btnCorners").textContent = showCorners ? "🙈 Ocultar Quinas" : "🔍 Quinas";
+      renderBoard();
+    }
+
+    function togglePerimeterOverlay() {
+      if (window.playSfx) window.playSfx('click');
+      showPerimeterOverlay = !showPerimeterOverlay;
+      document.getElementById("btnPerimView").textContent = showPerimeterOverlay ? "📏 Bordas: ON" : "📏 Contar Bordas";
+      renderBoard();
+    }
+
+    function getValidCornersSet(player) {
+      const set = new Set();
+      let hasAny = false;
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (board[r][c] === player) hasAny = true;
+        }
+      }
+      if (!hasAny) {
+        set.add(player === 1 ? "0,0" : `${SIZE-1},${SIZE-1}`);
+        return set;
+      }
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (board[r][c] !== 0) continue;
+          const adjSide = [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].some(([nr,nc]) => nr>=0 && nr<SIZE && nc>=0 && nc<SIZE && board[nr][nc] === player);
+          if (adjSide) continue;
+          const adjDiag = [[r-1,c-1],[r-1,c+1],[r+1,c-1],[r+1,c+1]].some(([nr,nc]) => nr>=0 && nr<SIZE && nc>=0 && nc<SIZE && board[nr][nc] === player);
+          if (adjDiag) set.add(`${r},${c}`);
+        }
+      }
+      return set;
+    }
+
+    function isValidPlacement(player, coords, anchorR, anchorC) {
+      const cells = coords.map(([dr, dc]) => [anchorR + dr, anchorC + dc]);
+      for (const [r, c] of cells) {
+        if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return false;
+        if (board[r][c] !== 0) return false;
+      }
+
+      const hasAnyPiece = board.some(row => row.includes(player));
+      if (!hasAnyPiece) {
+        const startCorner = player === 1 ? [0, 0] : [SIZE - 1, SIZE - 1];
+        return cells.some(([r, c]) => r === startCorner[0] && c === startCorner[1]);
+      }
+
+      let touchesCorner = false;
+      for (const [r, c] of cells) {
+        const sides = [[r-1,c],[r+1,c],[r,c-1],[r,c+1]];
+        for (const [sr, sc] of sides) {
+          if (sr >= 0 && sr < SIZE && sc >= 0 && sc < SIZE && board[sr][sc] === player) {
+            return false;
+          }
+        }
+        const diags = [[r-1,c-1],[r-1,c+1],[r+1,c-1],[r+1,c+1]];
+        for (const [dr, dc] of diags) {
+          if (dr >= 0 && dr < SIZE && dc >= 0 && dc < SIZE && board[dr][dc] === player) {
+            touchesCorner = true;
+          }
+        }
+      }
+      return touchesCorner;
+    }
+
+    function handleCellClick(r, c) {
+      if (gameOver || turn !== 1 || p1Pieces.length === 0) return;
+      if (lockedAnchor && lockedAnchor[0] === r && lockedAnchor[1] === c) {
+        confirmPreviewPlace();
+        return;
+      }
+      lockedAnchor = [r, c];
+      hoverAnchor = [r, c];
+      if (window.playSfx) window.playSfx('click');
+      renderBoard();
+      updateTouchBar();
+    }
+
+    function clearHoverPreview() {
+      hoverAnchor = lockedAnchor;
+      renderBoard();
+      updateTouchBar();
+    }
+
+    function updateTouchBar() {
+      const activeAnchor = hoverAnchor || lockedAnchor;
+      const statusEl = document.getElementById("previewStatus");
+      const btn = document.getElementById("btnConfirmPlace");
+      if (!activeAnchor || p1Pieces.length === 0) {
+        statusEl.textContent = "Toque na grade para pré-visualizar sua peça (ou use R / E).";
+        btn.style.display = "none";
+        return;
+      }
+      const p = p1Pieces[selectedIdx];
+      const ok = isValidPlacement(1, currentCoords, activeAnchor[0], activeAnchor[1]);
+      if (ok) {
+        statusEl.innerHTML = `✅ Posição válida em (${activeAnchor[0]+1}, ${activeAnchor[1]+1}) • <strong>+${p.area} u²</strong> e <strong>+${p.perim} u</strong> de perímetro!`;
+        btn.style.display = lockedAnchor ? "inline-block" : "none";
+      } else {
+        statusEl.innerHTML = `⚠️ Posição inválida (lembre-se: toque apenas pelas quinas da cor Azul, sem encostar lados).`;
+        btn.style.display = "none";
+      }
+    }
+
+    function confirmPreviewPlace() {
+      if (gameOver || turn !== 1 || p1Pieces.length === 0 || !lockedAnchor) return;
+      const [r, c] = lockedAnchor;
+      if (!isValidPlacement(1, currentCoords, r, c)) {
+        if (window.playSfx) window.playSfx('error');
+        setStatus("⚠️ Posição inválida! A peça deve tocar apenas uma quina (vértice) da sua cor, nunca os lados.");
+        return;
+      }
+      if (window.playSfx) window.playSfx('success');
+      const placedPiece = p1Pieces[selectedIdx];
+      currentCoords.forEach(([dr, dc]) => { board[r + dr][c + dc] = 1; });
+      p1PlacedHistory.push(placedPiece);
+      if (window.pipaMoveMade) window.pipaMoveMade();
+      if (!biggestPiece || placedPiece.area > biggestPiece.area) biggestPiece = placedPiece;
+      p1Pieces.splice(selectedIdx, 1);
+      selectedIdx = 0;
+      currentCoords = p1Pieces.length > 0 ? p1Pieces[0].coords : [];
+      lockedAnchor = null;
+      hoverAnchor = null;
+      passed[1] = false;
+
+      updateScores();
+      const completedMissions = updateIsoMissions();
+      if (completedMissions.length > 0 && window.pipaMarkMathGoal) window.pipaMarkMathGoal('missão de área e perímetro');
+      renderTray();
+      updateSelectedInspector();
+      renderBoard();
+      updateTouchBar();
+
+      turn = 2;
+      if (completedMissions.length > 0) {
+        setStatus(`🎉 ${completedMissions.join(' & ')} concluída! Vez da IA (Vermelho)...`);
+      } else {
+        setStatus(`Peça ${placedPiece.name} (A=${placedPiece.area} u², P=${placedPiece.perim} u) posicionada! Vez da IA...`);
+      }
+      setTimeout(cpuTurn, 650);
+    }
+
+    function passTurn() {
+      if (gameOver || turn !== 1) return;
+      if (window.playSfx) window.playSfx('click');
+      passed[1] = true;
+      lockedAnchor = null;
+      hoverAnchor = null;
+      if (passed[1] && passed[2]) { finishGame(); return; }
+      turn = 2;
+      setStatus("Você passou a vez. Vez da IA (Vermelho)...");
+      setTimeout(cpuTurn, 650);
+    }
+
+    function getAllOrientations(baseCoords) {
+      const variants = [];
+      let cur = normalize(baseCoords);
+      for (let f = 0; f < 2; f++) {
+        for (let rot = 0; rot < 4; rot++) {
+          variants.push(cur);
+          cur = normalize(cur.map(([r, c]) => [c, -r]));
+        }
+        cur = normalize(cur.map(([r, c]) => [r, -c]));
+      }
+      return variants;
+    }
+
+    function cpuTurn() {
+      if (gameOver) return;
+      const diff = window.getAiDifficulty ? window.getAiDifficulty() : 'estrategista';
+      const sorted = [...p2Pieces].sort((a, b) => diff === 'aprendiz' ? ((window.gameRand ? window.gameRand() : Math.random()) - 0.5) : (b.coords.length - a.coords.length));
+
+      let bestMove = null;
+      let bestScore = -Infinity;
+
+      for (const piece of sorted) {
+        const variants = getAllOrientations(piece.coords);
+        for (const vCoords of variants) {
+          for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+              if (isValidPlacement(2, vCoords, r, c)) {
+                if (diff === 'aprendiz') {
+                  bestMove = { piece, vCoords, r, c };
+                  break;
+                }
+                const centerDist = Math.abs(r - 10.5) + Math.abs(c - 10.5);
+                const sc = vCoords.length * 10 - centerDist * (diff === 'mestre' ? 1.2 : 0.4) + (window.gameRand ? window.gameRand() : Math.random());
+                if (sc > bestScore) {
+                  bestScore = sc;
+                  bestMove = { piece, vCoords, r, c };
+                }
+              }
+            }
+            if (bestMove && diff === 'aprendiz') break;
+          }
+          if (bestMove && diff === 'aprendiz') break;
+        }
+        if (bestMove && (diff === 'aprendiz' || (diff === 'estrategista' && bestMove.vCoords.length >= 4))) break;
+      }
+
+      if (bestMove) {
+        if (window.playSfx) window.playSfx('click');
+        bestMove.vCoords.forEach(([dr, dc]) => { board[bestMove.r + dr][bestMove.c + dc] = 2; });
+        p2PlacedHistory.push(bestMove.piece);
+        const idx = p2Pieces.findIndex(p => p.id === bestMove.piece.id);
+        if (idx !== -1) p2Pieces.splice(idx, 1);
+        passed[2] = false;
+        updateScores();
+        renderBoard();
+        turn = 1;
+        setStatus("Sua vez (Azul)! Escolha uma peça, gire/espelhe e encaixe no tabuleiro.");
+      } else {
+        passed[2] = true;
+        if (passed[1] && passed[2]) {
+          finishGame();
+        } else {
+          turn = 1;
+          setStatus("🤖 A IA não tem jogadas e passou a vez. Sua vez (Azul)!");
+        }
+      }
+    }
+
+    function finishGame() {
+      gameOver = true;
+      const s1 = Number(document.getElementById("score1").textContent);
+      const s2 = Number(document.getElementById("score2").textContent);
+      const p1 = computeBoardPerimeter(1);
+      let result = 'draw';
+      if (s1 > s2) {
+        result = 'win';
+        setStatus(`🏆 Fim de jogo: você cobriu ${s1}/${TOTAL} casas (${formatAreaFraction(s1)}) contra ${s2}/${TOTAL} da IA!`);
+      } else if (s2 > s1) {
+        result = 'loss';
+        setStatus(`🤖 Fim de jogo: a IA cobriu ${s2}/${TOTAL} casas contra ${s1}/${TOTAL} suas.`);
+      } else {
+        setStatus(`🤝 Fim de jogo: empate em ${s1}/${TOTAL} casas!`);
+      }
+      if (window.pipaEndMatch) window.pipaEndMatch({
+        result,
+        detail: `Área: você <strong>${s1}</strong> • IA <strong>${s2}</strong> (de ${TOTAL} casas). Seu perímetro: ${p1} u.`,
+        best: biggestPiece ? `Encaixou a peça ${biggestPiece.name} (área ${biggestPiece.area} u², perímetro ${biggestPiece.perim} u).` : '',
+        rematch: initGame
+      });
+    }
+
+    function updateScores() {
+      let s1 = 0, s2 = 0;
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (board[r][c] === 1) s1++;
+          if (board[r][c] === 2) s2++;
+        }
+      }
+      const p1 = computeBoardPerimeter(1);
+      const p2 = computeBoardPerimeter(2);
+      document.getElementById("score1").textContent = s1;
+      document.getElementById("score2").textContent = s2;
+      document.getElementById("frac1").textContent = formatAreaFraction(s1);
+      document.getElementById("frac2").textContent = formatAreaFraction(s2);
+      document.getElementById("perim1").textContent = p1;
+      document.getElementById("perim2").textContent = p2;
+      document.getElementById("remCount").textContent = p1Pieces.length;
+    }
+
+    function updateIsoMissions() {
+      const newlyCompleted = [];
+
+      // Missão 1: Mesma Área (A = 4 u²), Perímetros diferentes (Tet-O P=8 e algum Tet P=10)
+      const hasTetO = p1PlacedHistory.some(p => p.area === 4 && p.perim === 8);
+      const hasTet10 = p1PlacedHistory.some(p => p.area === 4 && p.perim === 10);
+      const m1Count = (hasTetO ? 1 : 0) + (hasTet10 ? 1 : 0);
+      document.getElementById("m1Pill").textContent = m1Count === 2 ? "✅ Concluída" : `${m1Count}/2 peças`;
+      document.getElementById("m1Bar").style.width = `${m1Count * 50}%`;
+      document.getElementById("missionCard1").classList.toggle("completed", m1Count === 2);
+      if (m1Count === 2) {
+        document.getElementById("m1Detail").textContent = "✅ Provado: Tet-O (A=4, P=8) e Tetraminó (A=4, P=10) têm mesma área e perímetros ≠!";
+        if (!m1Awarded) {
+          m1Awarded = true;
+          newlyCompleted.push("Missão 1 (+3 🧠)");
+          const med = document.getElementById("medalIsoArea");
+          med.classList.add("earned");
+          med.textContent = "📐 Explorador de Área!";
+          if (window.addLogicPoints) window.addLogicPoints(3, 'Missão 1 de Isoperimetria: Mesma Área, Perímetros Diferentes');
+          if (window.playSfx) window.playSfx('bonus');
+        }
+      } else {
+        const missing1 = [];
+        if (!hasTetO) missing1.push("Tet-O (A=4, P=8)");
+        if (!hasTet10) missing1.push("Tetraminó P=10 (A=4, P=10)");
+        document.getElementById("m1Detail").textContent = `Faltam: ${missing1.join(" e ")}`;
+      }
+
+      // Missão 2: Mesmo Perímetro (P = 10 u), Áreas diferentes (Tet A=4,P=10 e Pent-P A=5,P=10)
+      const hasPentP = p1PlacedHistory.some(p => p.area === 5 && p.perim === 10);
+      const m2Count = (hasTet10 ? 1 : 0) + (hasPentP ? 1 : 0);
+      document.getElementById("m2Pill").textContent = m2Count === 2 ? "✅ Concluída" : `${m2Count}/2 peças`;
+      document.getElementById("m2Bar").style.width = `${m2Count * 50}%`;
+      document.getElementById("missionCard2").classList.toggle("completed", m2Count === 2);
+      if (m2Count === 2) {
+        document.getElementById("m2Detail").textContent = "✅ Provado: Tetraminó (A=4, P=10) e Pent-P (A=5, P=10) são isoperimétricos com áreas ≠!";
+        if (!m2Awarded) {
+          m2Awarded = true;
+          newlyCompleted.push("Missão 2 (+3 🧠)");
+          const med = document.getElementById("medalIsoPerim");
+          med.classList.add("earned");
+          med.textContent = "📏 Mestre Isoperimétrico!";
+          if (window.addLogicPoints) window.addLogicPoints(3, 'Missão 2 de Isoperimetria: Mesmo Perímetro, Áreas Diferentes');
+          if (window.playSfx) window.playSfx('bonus');
+        }
+      } else {
+        const missing2 = [];
+        if (!hasTet10) missing2.push("Tetraminó (A=4, P=10)");
+        if (!hasPentP) missing2.push("Pent-P (A=5, P=10)");
+        document.getElementById("m2Detail").textContent = `Faltam: ${missing2.join(" e ")}`;
+      }
+
+      // Missão 3: Fronteira Azul >= 40 u
+      const totalPerim = computeBoardPerimeter(1);
+      const pct3 = Math.min(100, Math.round((totalPerim / 40) * 100));
+      document.getElementById("m3Pill").textContent = totalPerim >= 40 ? `✅ ${totalPerim} / 40 u` : `${totalPerim} / 40 u`;
+      document.getElementById("m3Bar").style.width = `${pct3}%`;
+      document.getElementById("missionCard3").classList.toggle("completed", totalPerim >= 40);
+      if (totalPerim >= 40) {
+        document.getElementById("m3Detail").textContent = `✅ Fronteira atingida: ${totalPerim} unidades de perímetro conectado pelas quinas!`;
+        if (!m3Awarded) {
+          m3Awarded = true;
+          newlyCompleted.push("Missão 3 (+4 🧠)");
+          const med = document.getElementById("medalIsoFrontier");
+          med.classList.add("earned");
+          med.textContent = "🏰 Arquiteto de Fronteiras!";
+          if (window.addLogicPoints) window.addLogicPoints(4, 'Missão 3 de Isoperimetria: Perímetro Total >= 40 u');
+          if (window.playSfx) window.playSfx('bonus');
+        }
+      } else {
+        document.getElementById("m3Detail").textContent = `Perímetro atual do território Azul: ${totalPerim} u (faltam ${40 - totalPerim} u)`;
+      }
+
+      return newlyCompleted;
+    }
+
+    function renderIsoComparator() {
+      const container = document.getElementById("isoCompareCards");
+      if (!container) return;
+      const samples = [
+        { name: "Tet-O (Compacto)", area: 4, perim: 8, note: "Mesma área (4 u²), menor perímetro (8 u).", coords: [[0,0],[0,1],[1,0],[1,1]] },
+        { name: "Tet-I (Alongado)", area: 4, perim: 10, note: "Mesma área (4 u²), perímetro maior (10 u).", coords: [[0,0],[0,1],[0,2],[0,3]] },
+        { name: "Pent-P (Compacto)", area: 5, perim: 10, note: "Mesmo perímetro do Tet-I (10 u), área maior (5 u²)!", coords: [[0,0],[0,1],[1,0],[1,1],[2,0]] }
+      ];
+      container.innerHTML = samples.map(s => {
+        const maxR = Math.max(...s.coords.map(c => c[0])) + 1;
+        const maxC = Math.max(...s.coords.map(c => c[1])) + 1;
+        let cellsHtml = "";
+        for (let r = 0; r < maxR; r++) {
+          for (let c = 0; c < maxC; c++) {
+            const on = s.coords.some(([sr, sc]) => sr === r && sc === c);
+            cellsHtml += `<div class="iso-sample-cell" style="background:${on ? '#38bdf8' : 'transparent'};border:${on ? '1px solid #fde047' : 'none'};"></div>`;
+          }
+        }
+        return `<div class="iso-sample-box">
+          <div class="iso-sample-grid" style="grid-template-columns:repeat(${maxC}, 14px);">${cellsHtml}</div>
+          <div>
+            <div style="font-weight:800;color:#fde047;">${s.name}</div>
+            <div style="font-size:0.78rem;color:#5eead4;font-weight:700;">Área = ${s.area} u² • Perímetro = ${s.perim} u</div>
+            <div style="font-size:0.75rem;color:#cbd5e1;margin-top:2px;">${s.note}</div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function toggleIsoComparator() {
+      if (window.playSfx) window.playSfx('click');
+      document.getElementById("isoCompareDrawer").classList.toggle("open");
+    }
+
+    function toggleIsoQuiz() {
+      if (window.playSfx) window.playSfx('click');
+      const box = document.getElementById("isoQuizDrawer");
+      box.classList.toggle("open");
+      if (box.classList.contains("open")) renderIsoQuiz();
+    }
+
+    function renderIsoQuiz() {
+      const qObj = ISO_QUIZZES[isoQuizIdx % ISO_QUIZZES.length];
+      document.getElementById("isoQuizQuestion").textContent = qObj.q;
+      document.getElementById("isoQuizUnit").textContent = qObj.unit;
+      document.getElementById("isoQuizInput").value = "";
+      document.getElementById("isoQuizFeedback").textContent = "";
+    }
+
+    function nextIsoQuiz() {
+      if (window.playSfx) window.playSfx('click');
+      isoQuizIdx = (isoQuizIdx + 1) % ISO_QUIZZES.length;
+      renderIsoQuiz();
+    }
+
+    function checkIsoQuiz() {
+      const qObj = ISO_QUIZZES[isoQuizIdx % ISO_QUIZZES.length];
+      const raw = document.getElementById("isoQuizInput").value;
+      const val = Number(raw);
+      const fb = document.getElementById("isoQuizFeedback");
+      if (raw === "" || Number.isNaN(val)) {
+        fb.style.color = "#fde047";
+        fb.textContent = "Digite um número inteiro.";
+        return;
+      }
+      if (val === qObj.ans) {
+        if (window.playSfx) window.playSfx('bonus');
+        let bonus = "";
+        if (!isoQuizSolvedSet.has(isoQuizIdx)) {
+          isoQuizSolvedSet.add(isoQuizIdx);
+          if (window.addLogicPoints) window.addLogicPoints(2, 'Desafio de Isoperimetria');
+          bonus = " (+2 🧠 Pontos de Lógica!)";
+        }
+        fb.style.color = "#4ade80";
+        fb.textContent = `✅ Correto! ${qObj.ans} ${qObj.unit}${bonus}`;
+      } else {
+        if (window.playSfx) window.playSfx('error');
+        fb.style.color = "#fca5a5";
+        fb.textContent = `❌ Não foi ${val}. Dica: ${qObj.hint}`;
+      }
+    }
+
+    function renderTray() {
+      const tray = document.getElementById("piecesTray");
+      tray.innerHTML = "";
+      p1Pieces.forEach((p, idx) => {
+        if (pieceFilter === 'area4' && p.area !== 4) return;
+        if (pieceFilter === 'perim10' && p.perim !== 10) return;
+        if (pieceFilter === 'perim8' && p.perim !== 8) return;
+
+        const isMissionTarget =
+          (p.area === 4 && p.perim === 8) ||
+          (p.area === 4 && p.perim === 10) ||
+          (p.area === 5 && p.perim === 10);
+
+        const card = document.createElement("div");
+        card.className = `piece-card ${idx === selectedIdx ? 'selected' : ''} ${isMissionTarget ? 'mission-target' : ''}`;
+        card.title = `${p.name}: Área = ${p.area} u², Perímetro = ${p.perim} u`;
+        card.onclick = () => {
+          if (window.playSfx) window.playSfx('click');
+          selectedIdx = idx;
+          currentCoords = p.coords;
+          renderTray();
+          updateSelectedInspector();
+          renderBoard();
+          updateTouchBar();
+        };
+        const maxR = Math.max(...p.coords.map(c => c[0])) + 1;
+        const maxC = Math.max(...p.coords.map(c => c[1])) + 1;
+        const mini = document.createElement("div");
+        mini.className = "mini-shape";
+        mini.style.gridTemplateColumns = `repeat(${maxC}, 9px)`;
+        for (let r = 0; r < maxR; r++) {
+          for (let c = 0; c < maxC; c++) {
+            const sq = document.createElement("div");
+            sq.className = "mini-sq";
+            const filled = p.coords.some(([pr, pc]) => pr === r && pc === c);
+            sq.style.background = filled ? "#2563eb" : "transparent";
+            mini.appendChild(sq);
+          }
+        }
+        card.appendChild(mini);
+        const lbl = document.createElement("div");
+        lbl.className = "piece-metrics";
+        lbl.innerHTML = `${p.name}<br/>A=${p.area} • <span class="p-tag">P=${p.perim}</span>`;
+        card.appendChild(lbl);
+        tray.appendChild(card);
+      });
+
+      if (tray.children.length === 0) {
+        tray.innerHTML = `<div style="padding:12px;color:#64748b;font-size:0.83rem;">Nenhuma peça restante neste filtro. Clique em <strong>Todas</strong> para ver suas demais peças!</div>`;
+      }
+    }
+
+    function renderBoard() {
+      const grid = document.getElementById("boardGrid");
+      grid.style.gridTemplateColumns = `repeat(${SIZE}, 1fr)`;
+      grid.innerHTML = "";
+      const previewSet = new Set();
+      let previewValid = false;
+      const activeAnchor = hoverAnchor || lockedAnchor;
+      if (activeAnchor && turn === 1 && p1Pieces.length > 0) {
+        previewValid = isValidPlacement(1, currentCoords, activeAnchor[0], activeAnchor[1]);
+        currentCoords.forEach(([dr, dc]) => {
+          previewSet.add(`${activeAnchor[0]+dr},${activeAnchor[1]+dc}`);
+        });
+      }
+      const validCorners = showCorners ? getValidCornersSet(1) : new Set();
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const cell = document.createElement("div");
+          let cls = "cell-22";
+          if (showPerimeterOverlay) cls += " perim-mode";
+          if (board[r][c] === 1) cls += " p1";
+          else if (board[r][c] === 2) cls += " p2";
+          else if (previewSet.has(`${r},${c}`)) cls += previewValid ? " preview-ok" : " preview-bad";
+          else if (validCorners.has(`${r},${c}`)) cls += " valid-corner-hint";
+
+          if (r === 0 && c === 0 && board[r][c] === 0) cls += " corner-1";
+          if (r === SIZE-1 && c === SIZE-1 && board[r][c] === 0) cls += " corner-2";
+
+          cell.className = cls;
+          cell.onmouseenter = () => { hoverAnchor = [r, c]; renderBoard(); updateTouchBar(); };
+          cell.onclick = () => handleCellClick(r, c);
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        if (!window.pipaAddDrawerSection) return;
+        window.pipaAddDrawerSection('drawerSecFC', '🏝️ Partida rápida', `
+          <label class="drawer-row">Conquista de ilhas: tabuleiro 14 × 14 = 196 casas (partida mais curta)
+            <input type="checkbox" ${SIZE === 14 ? 'checked' : ''} onchange="setSmallBoard(this.checked)">
+          </label>
+        `, { before: 'drawerSecMatch' });
+      }, 120);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) return;
+      if (e.key === "r" || e.key === "R") rotatePiece();
+      if (e.key === "e" || e.key === "E") flipPiece();
+    });
+
+    function setStatus(msg) { document.getElementById("statusBanner").textContent = msg; }
+    initGame();
+  </script>
+</body>
+</html>

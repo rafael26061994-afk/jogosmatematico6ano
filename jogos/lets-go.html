@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Let's Go — Laboratório PIPA (6º Ano)</title>
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .trees-wrap {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 6px;
+      background: linear-gradient(180deg, #e0f2fe 0%, #dcfce7 100%);
+      padding: 16px 10px;
+      border-radius: 14px;
+      border: 2px solid #86efac;
+      overflow-x: auto;
+    }
+    .tree-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 58px;
+      border-radius: 10px;
+      transition: 0.15s;
+    }
+    .tree-col.highlight-col {
+      outline: 3px solid #f59e0b;
+      background: rgba(254, 243, 199, 0.55);
+      transform: translateY(-2px);
+    }
+    .tree-top {
+      font-weight: 800;
+      font-size: 0.95rem;
+      background: #15803d;
+      color: #fff;
+      width: 100%;
+      text-align: center;
+      padding: 5px 0;
+      border-radius: 8px 8px 0 0;
+    }
+    .tree-top.claimed-1 { background: #2563eb; }
+    .tree-top.claimed-2 { background: #dc2626; }
+    .tree-steps {
+      width: 100%;
+      display: flex;
+      flex-direction: column-reverse;
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      border-top: none;
+    }
+    .step-cell {
+      height: 23px;
+      border-top: 1px dashed #fcd34d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 0.78rem;
+    }
+    .prob-foot {
+      width: 100%;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 4px 2px;
+      border-radius: 0 0 8px 8px;
+      line-height: 1.25;
+    }
+    .prob-bar {
+      height: 4px;
+      background: #38bdf8;
+      margin-top: 2px;
+      border-radius: 99px;
+    }
+    .marker {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .m-p1 { background: #2563eb; }
+    .m-p2 { background: #dc2626; }
+    .m-temp { outline: 2px dashed #0f172a; transform: scale(1.14); }
+
+    .dice-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 14px 0;
+      flex-wrap: wrap;
+    }
+    .die-placeholder {
+      width: 56px;
+      height: 56px;
+      border-radius: 13px;
+      background: #fff;
+      border: 2.5px dashed #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #64748b;
+    }
+    .pair-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .pair-btn {
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid #2563eb;
+      background: #eff6ff;
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      font-family: inherit;
+    }
+    .pair-btn:hover:not(:disabled) { background: #2563eb; color: #fff; }
+    .pair-btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: #94a3b8; background: #f1f5f9; }
+    .scoreboard {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .score-pill {
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      border: 2px solid transparent;
+    }
+    .score-pill.active { border-color: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+    /* =========================================================
+       ORÁCULO DOS 36 PARES — MEDIDOR & MATRIZ 6x6 INTERATIVA
+       ========================================================= */
+    .oracle-panel {
+      margin-top: 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      border: 2px solid #38bdf8;
+      padding: 14px 16px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+    }
+    .oracle-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .oracle-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #7dd3fc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .oracle-medals-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .oracle-medal-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: #cbd5e1;
+      transition: 0.25s;
+    }
+    .oracle-medal-badge.earned {
+      background: linear-gradient(135deg, #fef08a, #f59e0b);
+      color: #451a03;
+      border-color: #fde047;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+    }
+    .oracle-meters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .oracle-meter-card {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .oracle-meter-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+    .oracle-progress-track {
+      height: 12px;
+      background: #334155;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .oracle-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+    .oracle-50-marker {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #facc15;
+      z-index: 2;
+    }
+    .oracle-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+    }
+    .oracle-btn {
+      background: #0284c7;
+      color: #fff;
+      border: 1.5px solid #38bdf8;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: 0.15s;
+    }
+    .oracle-btn:hover { background: #0369a1; }
+    .oracle-btn.gold {
+      background: #d97706;
+      border-color: #fbbf24;
+      color: #fff;
+    }
+    .oracle-btn.gold:hover { background: #b45309; }
+
+    /* Matriz 6x6 do Espaço Amostral */
+    .oracle-matrix-wrap {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #475569;
+      display: grid;
+      grid-template-columns: minmax(260px, 340px) 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 760px) {
+      .oracle-matrix-wrap { grid-template-columns: 1fr; }
+    }
+    .matrix-6x6 {
+      display: grid;
+      grid-template-columns: 28px repeat(6, 1fr);
+      gap: 3px;
+      background: #090d16;
+      padding: 6px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      user-select: none;
+    }
+    .m6-head {
+      background: #1e293b;
+      color: #93c5fd;
+      font-size: 0.74rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 5px;
+      padding: 4px 0;
+    }
+    .m6-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+      border: 1.5px solid transparent;
+    }
+    .m6-cell:hover {
+      transform: scale(1.12);
+      z-index: 3;
+      border-color: #fff;
+    }
+    .m6-cell.safe {
+      background: #15803d;
+      color: #f0fdf4;
+      border-color: #4ade80;
+    }
+    .m6-cell.bust {
+      background: #1e293b;
+      color: #64748b;
+      border-color: #334155;
+    }
+    .m6-cell.col-focus {
+      outline: 2.5px solid #facc15;
+      transform: scale(1.08);
+      z-index: 2;
+    }
+    .m6-sub {
+      font-size: 0.54rem;
+      font-weight: 600;
+      opacity: 0.82;
+      line-height: 1;
+    }
+    .oracle-side-info {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+    .oracle-quiz-box {
+      margin-top: 10px;
+      background: #1e293b;
+      border: 1.5px solid #fbbf24;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: none;
+    }
+    .oracle-quiz-box.open { display: block; }
+    .oracle-quiz-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .oracle-quiz-row input {
+      width: 76px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 2px solid #38bdf8;
+      background: #0f172a;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      text-align: center;
+    }
+    /* v11: Oráculo fechado + aposta de risco + simulação de 100 lançamentos */
+    .oracle-panel.oracle-closed .oracle-meters-grid,
+    .oracle-panel.oracle-closed .oracle-controls,
+    .oracle-panel.oracle-closed .oracle-quiz-box,
+    .oracle-panel.oracle-closed .oracle-matrix-wrap { display: none !important; }
+    .oracle-bet-bar { background: rgba(15,23,42,0.6); border: 1.5px dashed #a78bfa; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; color: #e2e8f0; font-size: 0.86rem; }
+    .oracle-bet-bar .bet-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .bet-btn { border-radius: 999px; padding: 6px 12px; font-weight: 800; cursor: pointer; border: 1.5px solid #64748b; background: #1e293b; color: #f8fafc; font-family: inherit; }
+    .bet-btn.safe { border-color: #22c55e; } .bet-btn.mid { border-color: #f59e0b; } .bet-btn.risky { border-color: #ef4444; }
+    .bet-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .bet-link { background: none; border: none; color: #93c5fd; text-decoration: underline; cursor: pointer; font-size: 0.78rem; font-family: inherit; }
+    .sim-box { margin-top: 10px; background: #0f172a; border: 1.5px solid #334155; border-radius: 12px; padding: 10px; display: none; }
+    .sim-box.open { display: block; }
+    .sim-bars { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; align-items: end; height: 120px; margin-top: 8px; }
+    .sim-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; position: relative; }
+    .sim-bar { width: 70%; background: #38bdf8; border-radius: 4px 4px 0 0; }
+    .sim-exp { position: absolute; left: 8%; right: 8%; border-top: 2px dashed #fde047; }
+    .sim-lbl { font-size: 0.68rem; color: #cbd5e1; margin-top: 2px; }
+    @media (max-width: 640px) { .tree-col { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🐒 Let's Go (Mind Lab Digital)</h1>
+        <span>6º Ano • Composição Aditiva, Espaço Amostral (36 Pares) e Probabilidade</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select id="modeSelect" onchange="resetGame()">
+        <option value="cpu">1 Jogador vs IA</option>
+        <option value="2p">2 Jogadores (Local)</option>
+      </select>
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="resetGame()">↻ Novo Jogo</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box">
+      <strong>Investigação Matemática (Oráculo dos 36 Pares):</strong> Ao lançar 2 dados, existem <strong>6 × 6 = 36 resultados</strong> possíveis. As somas centrais (<strong>6, 7 e 8</strong>) concentram <strong>16/36 (44,4%)</strong> das combinações, enquanto as pontas (<strong>2 e 12</strong>) têm apenas <strong>1/36 (2,8%)</strong> cada. Use o <strong>Oráculo dos 36 Pares</strong> para contar quantas combinações salvam seus alpinistas e tente parar estrategicamente no <strong>limite de 50% de risco</strong>!
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como Jogar — Let's Go</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> Ser o primeiro jogador a conquistar o topo de <strong>3 palmeiras</strong> (colunas numeradas de 2 a 12).</li>
+        <li><strong>Passo 1 (Rolar Dados):</strong> Clique em <em>Rolar 4 Dados</em> e agrupe os resultados em <strong>dois pares de soma</strong> (ex.: dados 2, 5, 3 e 6 formam 2+5 = 7 e 3+6 = 9).</li>
+        <li><strong>Passo 2 (Escalar):</strong> Escolha uma das combinações de soma exibidas para avançar seus macaquinhos temporários (máximo de 3 colunas ativas por turno).</li>
+        <li><strong>Passo 3 (Consultar o Oráculo & Parar no Limite):</strong> Observe o <strong>Oráculo dos 36 Pares</strong> antes de rolar novamente. Clique em <strong>Parar e Salvar</strong> para fixar seu progresso — se parar com 3 alpinistas no limite estratégico de <strong>≤ 50% de pares favoráveis</strong>, você conquista a medalha extra <em>🏅 Estrategista do Limite 50%</em>!</li>
+      </ol>
+    </div>
+
+    <div class="scoreboard">
+      <div id="pill1" class="score-pill active" style="background:#dbeafe;color:#1e3a8a;">
+        🔵 Jogador 1: <span id="wins1">0</span>/3 Palmeira(s)
+      </div>
+      <div id="pill2" class="score-pill" style="background:#fee2e2;color:#991b1b;">
+        🔴 <span id="p2Name">Computador (IA)</span>: <span id="wins2">0</span>/3 Palmeira(s)
+      </div>
+    </div>
+
+    <div class="status-wrap">
+      <div class="status-banner" id="statusBanner">Vez do Jogador 1 — Clique em "Rolar 4 Dados" para iniciar!</div>
+      <button type="button" class="btn-speak-status" onclick="speakElement('statusBanner')" title="Ouvir mensagem atual">🔊 Ouvir</button>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;">
+        <button class="btn btn-primary" id="btnRoll" onclick="rollDice()">🎲 Rolar 4 Dados</button>
+        <button class="btn btn-secondary" id="btnBank" onclick="bankProgress()" disabled>🛑 Parar e Salvar Avanço</button>
+        <span style="font-size:0.9rem;font-weight:700;color:#334155;">Macaquinhos ativos neste turno: <strong id="activeCount">0/3</strong></span>
+      </div>
+      <div class="dice-row" id="diceRow">
+        <div class="die-placeholder">?</div><div class="die-placeholder">?</div><div class="die-placeholder">?</div><div class="die-placeholder">?</div>
+      </div>
+      <div class="pair-options" id="pairOptions"></div>
+
+      <!-- ORÁCULO DOS 36 PARES -->
+      <section class="oracle-panel oracle-closed" id="oraclePanel" aria-label="Oráculo dos 36 Pares">
+        <div class="oracle-header">
+          <div class="oracle-title">
+            <span>🔮 Oráculo dos 36 Pares (Espaço Amostral 6 × 6)</span>
+          </div>
+          <div class="oracle-medals-strip">
+            <span class="oracle-medal-badge" id="badgeLimit50" title="Pare e salve com 3 alpinistas ativos após 2+ rolagens quando ≤ 18/36 pares (50%) acertam suas colunas!">🏅 Limite 50% (Bloqueada)</span>
+            <span class="oracle-medal-badge" id="badgeOracleCalc" title="Calcule corretamente quantos dos 36 pares salvam seus alpinistas!">🧮 Oráculo Decifrado (Bloqueada)</span>
+          </div>
+        </div>
+
+        <div class="oracle-bet-bar" id="oracleBetBar">
+          <div id="oracleBetPrompt"><strong>🔮 O Oráculo está fechado.</strong> Antes de abrir: se você rolar de novo, qual é o risco de ficar sem jogada?</div>
+          <div class="bet-row">
+            <button type="button" class="bet-btn safe" onclick="placeRiskBet('seguro')">🟢 Seguro (até 15%)</button>
+            <button type="button" class="bet-btn mid" onclick="placeRiskBet('medio')">🟠 Médio (16% a 35%)</button>
+            <button type="button" class="bet-btn risky" onclick="placeRiskBet('arriscado')">🔴 Arriscado (mais de 35%)</button>
+            <button type="button" class="bet-link" onclick="openOracle(false)">abrir sem apostar</button>
+          </div>
+          <div id="oracleBetFeedback" style="margin-top:6px;font-weight:700;"></div>
+        </div>
+
+        <div class="oracle-meters-grid">
+          <div class="oracle-meter-card">
+            <div class="oracle-meter-label">
+              <span>🎲 <strong>Pares de 2 Dados Favoráveis:</strong></span>
+              <strong id="oraclePairStat" style="color:#4ade80;">36/36 (100%)</strong>
+            </div>
+            <div class="oracle-progress-track" title="Linha amarela = Limite de 50% (18/36 pares)">
+              <div class="oracle-50-marker"></div>
+              <div class="oracle-progress-fill" id="oraclePairBar" style="width:100%;background:#22c55e;"></div>
+            </div>
+            <div style="font-size:0.76rem;color:#94a3b8;margin-top:5px;" id="oraclePairFormula">
+              Qualquer par de dados (36/36) abre uma palmeira livre.
+            </div>
+          </div>
+
+          <div class="oracle-meter-card">
+            <div class="oracle-meter-label">
+              <span>🛡️ <strong>Sobrevivência nos 4 Dados (1.296):</strong></span>
+              <strong id="oracleFourStat" style="color:#38bdf8;">100% seguro (0% perda)</strong>
+            </div>
+            <div class="oracle-progress-track">
+              <div class="oracle-50-marker"></div>
+              <div class="oracle-progress-fill" id="oracleFourBar" style="width:100%;background:#38bdf8;"></div>
+            </div>
+            <div style="font-size:0.76rem;color:#94a3b8;margin-top:5px;" id="oracleAdviceText">
+              Status: Zona verde — role para começar a escalada!
+            </div>
+          </div>
+        </div>
+
+        <div class="oracle-controls">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="oracle-btn" id="btnToggleMatrix" onclick="toggleOracleMatrix()">👁️ Ocultar Tabela 6×6</button>
+            <button type="button" class="oracle-btn gold" id="btnOpenOracleQuiz" onclick="toggleOracleQuiz()">🎯 Desafio: Calcular Pares (/36) (+2 🧠)</button>
+            <button type="button" class="oracle-btn" onclick="simulate100()">🎲 Simular 100 lançamentos</button>
+          </div>
+          <span style="font-size:0.76rem;color:#cbd5e1;">Passe o cursor na matriz 6×6 ou nas palmeiras para cruzar soma × frequência.</span>
+        </div>
+
+        <div class="oracle-quiz-box" id="oracleQuizBox">
+          <div style="font-size:0.86rem;font-weight:700;color:#fde047;" id="oracleQuizPrompt">
+            Calcule: somando as combinações das colunas ativas, quantos dos 36 pares salvam você?
+          </div>
+          <div class="oracle-quiz-row">
+            <label for="oracleQuizInput" style="font-size:0.84rem;">Pares favoráveis:</label>
+            <input type="number" id="oracleQuizInput" min="0" max="36" placeholder="?" />
+            <span style="font-size:0.88rem;font-weight:800;">/ 36</span>
+            <button type="button" class="oracle-btn gold" onclick="checkOracleQuizAnswer()">✅ Validar Cálculo</button>
+            <span id="oracleQuizFeedback" style="font-size:0.82rem;font-weight:700;"></span>
+          </div>
+        </div>
+
+        <div class="sim-box" id="simBox" aria-live="polite"></div>
+
+        <div class="oracle-matrix-wrap" id="oracleMatrixWrap">
+          <div class="matrix-6x6" id="oracleMatrixGrid" aria-label="Matriz 6 por 6 de somas de dois dados"></div>
+          <div class="oracle-side-info" id="oracleCellInspector">
+            <strong>🔍 Inspetor do Espaço Amostral (6 × 6 = 36):</strong><br>
+            Cada célula mostra a soma <strong>Dado 1 + Dado 2</strong>.<br>
+            • <span style="color:#4ade80;font-weight:700;">Células Verdes:</span> somas que avançam seus alpinistas ativos.<br>
+            • <span style="color:#94a3b8;font-weight:700;">Células Escuras:</span> somas que não encaixam quando já há 3 alpinistas no tabuleiro.<br>
+            • <strong>Dica de Ouro:</strong> Quando restarem <strong>≤ 18/36 pares (50%)</strong> na tabela verde com 3 alpinistas ativos, clique em <em>Parar e Salvar</em> para ganhar a medalha <strong>🏅 Limite 50%</strong>!
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="panel">
+      <div class="trees-wrap" id="treesWrap"></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Let's Go</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('rulesModal')">🔊 Ouvir</button>
+      </div>
+      <p><strong>Objetivo:</strong> Ser o primeiro jogador a conquistar o topo de <strong>3 palmeiras</strong> (colunas de 2 a 12).</p>
+      <ol>
+        <li>Na sua vez, role os <strong>4 dados</strong> e forme dois pares de soma (ex.: dados 2, 5, 3, 6 podem virar <strong>2+5=7</strong> e <strong>3+6=9</strong>).</li>
+        <li>Você pode ter no máximo <strong>3 macaquinhos temporários</strong> escalando simultaneamente em um mesmo turno.</li>
+        <li><strong>Oráculo dos 36 Pares:</strong> Acompanhe quantas das 36 combinações de 2 dados favorecem seus alpinistas. Se você parar e salvar com 3 alpinistas ativos no limite de <strong>≤ 50% (≤ 18/36 pares)</strong> após 2+ rolagens, desbloqueia a medalha extra <strong>🏅 Estrategista do Limite 50%</strong>!</li>
+        <li><strong>Atenção ao risco:</strong> Se rolar os dados e <em>nenhuma</em> soma puder ser usada nos seus 3 macaquinhos ativos, você perde todo o avanço não salvo deste turno!</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi, vamos jogar!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    const STEPS = {2:3, 3:5, 4:7, 5:9, 6:11, 7:13, 8:11, 9:9, 10:7, 11:5, 12:3};
+    const WAYS_36 = {2:1, 3:2, 4:3, 5:4, 6:5, 7:6, 8:5, 9:4, 10:3, 11:2, 12:1};
+
+    let saved = {1: {}, 2: {}};
+    let temp = {};
+    let claimed = {};
+    let turn = 1;
+    let dice = [];
+    let rolled = false;
+    let gameOver = false;
+    let hoverCols = [];
+    let rollsInTurn = 0;
+
+    // Estado do Oráculo dos 36 Pares
+    let matrixVisible = true;
+    let limit50MedalEarned = false;
+    let oracleCalcMedalEarned = false;
+    let quizTargetCount = 36;
+    let betDone = false;        // uma aposta por decisão (entre uma jogada e a próxima rolagem)
+    let correctBets = 0;
+    let bestBank = null;
+
+    function gcd(a, b) {
+      while (b !== 0) { const t = b; b = a % b; a = t; }
+      return a;
+    }
+
+    function resetGame() {
+      saved = {1: {}, 2: {}};
+      for (let c = 2; c <= 12; c++) { saved[1][c] = 0; saved[2][c] = 0; }
+      temp = {};
+      claimed = {};
+      turn = 1;
+      dice = [];
+      rolled = false;
+      gameOver = false;
+      hoverCols = [];
+      rollsInTurn = 0;
+      document.getElementById("p2Name").textContent =
+        document.getElementById("modeSelect").value === "cpu" ? "Computador (IA)" : "Jogador 2";
+      document.getElementById("diceRow").innerHTML =
+        '<div class="die-placeholder">?</div><div class="die-placeholder">?</div><div class="die-placeholder">?</div><div class="die-placeholder">?</div>';
+      document.getElementById("pairOptions").innerHTML = "";
+      document.getElementById("btnRoll").disabled = false;
+      document.getElementById("btnBank").disabled = true;
+      document.getElementById("oracleQuizBox").classList.remove("open");
+      correctBets = 0;
+      bestBank = null;
+      closeOracle();
+      if (window.pipaNewMatch) window.pipaNewMatch();
+      updateUI("Nova partida! Vez do Jogador 1 — Clique em 'Rolar 4 Dados'!");
+    }
+
+    function getActiveCols() {
+      return Object.keys(temp).map(Number);
+    }
+
+    function canAdvance(col, extraActiveCols) {
+      if (claimed[col]) return false;
+      const curPos = temp[col] !== undefined ? temp[col] : saved[turn][col];
+      if (curPos >= STEPS[col]) return false;
+      if (temp[col] !== undefined) return true;
+      return extraActiveCols.length < 3;
+    }
+
+    function getTwoDiceOracleStats() {
+      const active = getActiveCols();
+      let favorableWays = 0;
+      const validSums = [];
+      for (let s = 2; s <= 12; s++) {
+        if (canAdvance(s, active)) {
+          favorableWays += WAYS_36[s];
+          validSums.push(s);
+        }
+      }
+      const pct = Math.round((favorableWays / 36) * 100);
+      const d = favorableWays > 0 ? gcd(favorableWays, 36) : 1;
+      const simp = favorableWays > 0 ? `${favorableWays / d}/${36 / d}` : '0';
+      return { active, favorableWays, pct, simp, validSums };
+    }
+
+    function estimateBustProbability() {
+      const active = getActiveCols();
+      if (active.length < 3) {
+        const openCols = [];
+        for (let c = 2; c <= 12; c++) if (!claimed[c]) openCols.push(c);
+        if (openCols.length === 0) return 100;
+        if (active.length === 0) return 0;
+      }
+      let total = 0, busts = 0;
+      for (let a = 1; a <= 6; a++) {
+        for (let b = 1; b <= 6; b++) {
+          for (let c = 1; c <= 6; c++) {
+            for (let d = 1; d <= 6; d++) {
+              total++;
+              const sums = [a+b, c+d, a+c, b+d, a+d, b+c];
+              const ok = sums.some(s => canAdvance(s, active));
+              if (!ok) busts++;
+            }
+          }
+        }
+      }
+      return Math.round((busts / total) * 100);
+    }
+
+    function toggleOracleMatrix() {
+      matrixVisible = !matrixVisible;
+      document.getElementById("oracleMatrixWrap").style.display = matrixVisible ? "grid" : "none";
+      document.getElementById("btnToggleMatrix").textContent = matrixVisible ? "🙈 Ocultar Tabela 6×6" : "👁️ Mostrar Tabela 6×6";
+    }
+
+    function toggleOracleQuiz() {
+      const box = document.getElementById("oracleQuizBox");
+      const opening = !box.classList.contains("open");
+      if (opening) {
+        // Oculta temporariamente a matriz 6x6 para o aluno deduzir mentalmente!
+        matrixVisible = false;
+        document.getElementById("oracleMatrixWrap").style.display = "none";
+        document.getElementById("btnToggleMatrix").textContent = "👁️ Mostrar Tabela 6×6";
+        const stats = getTwoDiceOracleStats();
+        quizTargetCount = stats.favorableWays;
+        const promptEl = document.getElementById("oracleQuizPrompt");
+        if (stats.active.length === 3) {
+          const breakdown = stats.active.map(c => `Coluna ${c} (${WAYS_36[c]}/36)`).join(" + ");
+          promptEl.textContent = `🧠 Desafio do Oráculo: Com 3 alpinistas ativos (${breakdown}), quantos dos 36 pares de 2 dados avançam seus macaquinhos?`;
+        } else {
+          promptEl.textContent = `🧠 Desafio do Oráculo: Quantos dos 36 pares de 2 dados resultam em uma coluna válida neste momento?`;
+        }
+        document.getElementById("oracleQuizInput").value = "";
+        document.getElementById("oracleQuizFeedback").textContent = "";
+        box.classList.add("open");
+      } else {
+        box.classList.remove("open");
+      }
+    }
+
+    function checkOracleQuizAnswer() {
+      const val = Number(document.getElementById("oracleQuizInput").value);
+      const fb = document.getElementById("oracleQuizFeedback");
+      const stats = getTwoDiceOracleStats();
+      quizTargetCount = stats.favorableWays;
+
+      if (Number.isNaN(val) || document.getElementById("oracleQuizInput").value === "") {
+        fb.style.color = "#fde047";
+        fb.textContent = "Digite um número de 0 a 36.";
+        return;
+      }
+
+      if (val === quizTargetCount) {
+        if (window.playSfx) window.playSfx('bonus');
+        let bonusMsg = "";
+        if (!oracleCalcMedalEarned) {
+          oracleCalcMedalEarned = true;
+          const badge = document.getElementById("badgeOracleCalc");
+          badge.classList.add("earned");
+          badge.textContent = "🧮 Oráculo Decifrado!";
+          if (window.addLogicPoints) window.addLogicPoints(2, 'Oráculo dos 36 Pares');
+          bonusMsg = " (+2 🧠 Pontos de Lógica!)";
+        }
+        fb.style.color = "#4ade80";
+        fb.textContent = `✅ Exato! ${quizTargetCount}/36 (${stats.pct}%)${bonusMsg}`;
+        matrixVisible = true;
+        document.getElementById("oracleMatrixWrap").style.display = "grid";
+        document.getElementById("btnToggleMatrix").textContent = "🙈 Ocultar Tabela 6×6";
+        renderOraclePanel();
+      } else {
+        if (window.playSfx) window.playSfx('error');
+        fb.style.color = "#fca5a5";
+        fb.textContent = `❌ Não foi ${val}/36. Dica: some as frequências de cada coluna ativa (2→1, 3→2, 4→3, 5→4, 6→5, 7→6...).`;
+      }
+    }
+
+    function renderOracleMatrix() {
+      const grid = document.getElementById("oracleMatrixGrid");
+      if (!grid) return;
+      const active = getActiveCols();
+      let html = '<div class="m6-head" title="Dado 1 × Dado 2">+</div>';
+      for (let d2 = 1; d2 <= 6; d2++) {
+        html += `<div class="m6-head">D2:${d2}</div>`;
+      }
+      for (let d1 = 1; d1 <= 6; d1++) {
+        html += `<div class="m6-head">D1:${d1}</div>`;
+        for (let d2 = 1; d2 <= 6; d2++) {
+          const sum = d1 + d2;
+          const ok = canAdvance(sum, active);
+          const focused = hoverCols.includes(sum);
+          html += `
+            <div class="m6-cell ${ok ? 'safe' : 'bust'} ${focused ? 'col-focus' : ''}"
+                 onmouseenter="inspectMatrixCell(${d1}, ${d2}, ${sum}, ${ok})"
+                 onmouseleave="clearMatrixHover()"
+                 onclick="inspectMatrixCell(${d1}, ${d2}, ${sum}, ${ok})">
+              <span>${sum}</span>
+              <span class="m6-sub">${d1}+${d2}</span>
+            </div>`;
+        }
+      }
+      grid.innerHTML = html;
+    }
+
+    function inspectMatrixCell(d1, d2, sum, ok) {
+      hoverCols = [sum];
+      renderTrees();
+      const box = document.getElementById("oracleCellInspector");
+      if (!box) return;
+      const ways = WAYS_36[sum];
+      const pct = ((ways / 36) * 100).toFixed(1).replace('.', ',');
+      box.innerHTML = `
+        <strong>🔍 Par Selecionado: (${d1}, ${d2}) → Soma ${sum}</strong><br>
+        • Frequência da soma <strong>${sum}</strong> no espaço de 36 pares: <strong>${ways}/36 (${pct}%)</strong>.<br>
+        • Situação atual no tabuleiro: ${ok
+          ? `<span style="color:#4ade80;font-weight:800;">✅ JOGADA VÁLIDA! Avança a palmeira ${sum}.</span>`
+          : `<span style="color:#fca5a5;font-weight:800;">⛔ BLOQUEADA! Já existem 3 alpinistas em outras colunas (ou a coluna ${sum} já foi fechada).</span>`
+        }<br>
+        <span style="font-size:0.78rem;color:#93c5fd;">Observe na matriz todas as células com soma ${sum} destacadas em amarelo!</span>
+      `;
+    }
+
+    function clearMatrixHover() {
+      hoverCols = [];
+      renderTrees();
+    }
+
+    function renderOraclePanel() {
+      const stats = getTwoDiceOracleStats();
+      const bustPct = estimateBustProbability();
+      const safe4Pct = 100 - bustPct;
+
+      const pairStatEl = document.getElementById("oraclePairStat");
+      const pairBarEl = document.getElementById("oraclePairBar");
+      const pairFormulaEl = document.getElementById("oraclePairFormula");
+      const fourStatEl = document.getElementById("oracleFourStat");
+      const fourBarEl = document.getElementById("oracleFourBar");
+      const adviceEl = document.getElementById("oracleAdviceText");
+
+      pairStatEl.textContent = `${stats.favorableWays}/36 (${stats.simp} • ${stats.pct}%)`;
+      pairBarEl.style.width = `${stats.pct}%`;
+
+      if (stats.pct > 50) {
+        pairStatEl.style.color = "#4ade80";
+        pairBarEl.style.background = "#22c55e";
+      } else if (stats.pct >= 30) {
+        pairStatEl.style.color = "#facc15";
+        pairBarEl.style.background = "#f59e0b";
+      } else {
+        pairStatEl.style.color = "#f87171";
+        pairBarEl.style.background = "#ef4444";
+      }
+
+      if (stats.active.length === 0) {
+        pairFormulaEl.textContent = "0 alpinistas ativos: todas as colunas abertas somam 36/36 pares.";
+      } else if (stats.active.length < 3) {
+        pairFormulaEl.textContent = `Alpinistas em [${stats.active.join(', ')}] + vagas livres → ${stats.favorableWays}/36 pares favoráveis.`;
+      } else {
+        const sumParts = stats.active.map(c => `${WAYS_36[c]}`).join(" + ");
+        pairFormulaEl.innerHTML = `Colunas [${stats.active.join(', ')}]: <strong>${sumParts} = ${stats.favorableWays}/36</strong> pares favoráveis.`;
+      }
+
+      fourStatEl.textContent = `${safe4Pct}% seguro (risco ${bustPct}%)`;
+      fourBarEl.style.width = `${safe4Pct}%`;
+      fourBarEl.style.background = bustPct <= 15 ? "#38bdf8" : bustPct <= 30 ? "#f59e0b" : "#ef4444";
+
+      if (stats.active.length === 3 && stats.pct <= 50) {
+        adviceEl.innerHTML = `<span style="color:#fde047;font-weight:700;">⚡ ZONA LIMITE (≤ 50%):</span> Apenas ${stats.favorableWays}/36 pares salvam! Parar agora garante a medalha <strong>🏅 Limite 50%</strong>.`;
+      } else if (stats.active.length === 3) {
+        adviceEl.innerHTML = `<span style="color:#7dd3fc;">🧭 Alpinistas centrais fortes (${stats.pct}% > 50%):</span> Boa chance de continuar escalando!`;
+      } else {
+        adviceEl.textContent = `Ainda há ${3 - stats.active.length} vaga(s) de alpinista livre neste turno.`;
+      }
+
+      renderOracleMatrix();
+    }
+
+    function riskCategory(pct) {
+      if (pct <= 15) return 'seguro';
+      if (pct <= 35) return 'medio';
+      return 'arriscado';
+    }
+    const RISK_LABEL = { seguro: '🟢 seguro', medio: '🟠 médio', arriscado: '🔴 arriscado' };
+
+    function closeOracle() {
+      betDone = false;
+      document.getElementById('oraclePanel').classList.add('oracle-closed');
+      document.getElementById('oracleBetFeedback').textContent = '';
+      document.querySelectorAll('.bet-btn').forEach(b => { b.disabled = false; });
+      const sim = document.getElementById('simBox');
+      if (sim) sim.classList.remove('open');
+    }
+
+    function openOracle(viaBet) {
+      document.getElementById('oraclePanel').classList.remove('oracle-closed');
+      if (!viaBet) document.getElementById('oracleBetFeedback').textContent = 'Oráculo aberto sem aposta (não vale pontos).';
+      renderOraclePanel();
+    }
+
+    function placeRiskBet(choice) {
+      if (betDone || gameOver || isCpuTurn()) return;
+      const active = getActiveCols();
+      const fb = document.getElementById('oracleBetFeedback');
+      if (active.length === 0 || rolled) {
+        fb.style.color = '#fde047';
+        fb.textContent = 'Aposte depois de avançar pelo menos um macaquinho, antes de rolar de novo.';
+        return;
+      }
+      betDone = true;
+      document.querySelectorAll('.bet-btn').forEach(b => { b.disabled = true; });
+      const bust = estimateBustProbability();
+      const real = riskCategory(bust);
+      const ok = real === choice;
+      if (window.logSkill) window.logSkill('Avaliar o risco (4 dados)', ok, ok ? null : `Apostou ${choice}, era ${real}`);
+      if (ok) {
+        correctBets++;
+        if (correctBets <= 3 && window.addLogicPoints) window.addLogicPoints(1, 'Aposta de risco certa');
+        if (correctBets >= 2 && window.pipaMarkMathGoal) window.pipaMarkMathGoal('avaliou o risco certo 2 vezes');
+        if (window.playSfx) window.playSfx('bonus');
+        fb.style.color = '#4ade80';
+        fb.textContent = `✅ Isso! O risco real é ${bust}% (${RISK_LABEL[real]}).${correctBets <= 3 ? ' +1 🧠' : ''}`;
+      } else {
+        if (window.playSfx) window.playSfx('error');
+        fb.style.color = '#fca5a5';
+        const why = choice === 'seguro' && real !== 'seguro'
+          ? 'Com 3 colunas ativas, só as somas delas servem. Some quantos pares de dados as atingem.'
+          : 'Ainda há vagas ou colunas centrais: mais rolagens servem do que parece.';
+        fb.textContent = `🔄 O risco real é ${bust}% (${RISK_LABEL[real]}). ${why}`;
+      }
+      openOracle(true);
+    }
+
+    function simulate100() {
+      const counts = {};
+      for (let s = 2; s <= 12; s++) counts[s] = 0;
+      for (let k = 0; k < 100; k++) {
+        const a = 1 + Math.floor(Math.random() * 6);
+        const b = 1 + Math.floor(Math.random() * 6);
+        counts[a + b]++;
+      }
+      const maxV = Math.max(...Object.values(counts), 17);
+      const box = document.getElementById('simBox');
+      let bars = '';
+      for (let s = 2; s <= 12; s++) {
+        const exp = (100 * WAYS_36[s]) / 36;
+        bars += `<div class="sim-col" title="Soma ${s}: saiu ${counts[s]} vezes; esperado cerca de ${exp.toFixed(1)}">
+          <div class="sim-exp" style="bottom:calc(${(exp / maxV) * 100}% + 14px)"></div>
+          <div class="sim-bar" style="height:${(counts[s] / maxV) * 100}%"></div>
+          <span class="sim-lbl">${s}</span></div>`;
+      }
+      box.innerHTML = `<strong style="color:#7dd3fc;">🎲 100 lançamentos de 2 dados</strong>
+        <div style="font-size:0.78rem;color:#cbd5e1;">Barras azuis = o que saiu agora. Traço amarelo = o esperado pelos 36 pares (100 × casos ÷ 36). A soma 7 saiu ${counts[7]} vezes (esperado ≈ 17); a soma 2 saiu ${counts[2]} (esperado ≈ 3).</div>
+        <div class="sim-bars">${bars}</div>
+        <div style="font-size:0.78rem;color:#fde68a;margin-top:6px;">Simule de novo: os números mudam, mas o formato (centro alto, pontas baixas) se repete.</div>`;
+      box.classList.add('open');
+      if (window.playSfx) window.playSfx('dice');
+    }
+
+    function getValidPairings(d) {
+      const raw = [
+        { s1: d[0]+d[1], l1: `${d[0]}+${d[1]}`, s2: d[2]+d[3], l2: `${d[2]}+${d[3]}` },
+        { s1: d[0]+d[2], l1: `${d[0]}+${d[2]}`, s2: d[1]+d[3], l2: `${d[1]}+${d[3]}` },
+        { s1: d[0]+d[3], l1: `${d[0]}+${d[3]}`, s2: d[1]+d[2], l2: `${d[1]}+${d[2]}` }
+      ];
+      const options = [];
+      raw.forEach((p) => {
+        const active = getActiveCols();
+        let simCols = [...active];
+        let simPos = {...temp};
+        let can1 = false, can2 = false;
+
+        if (!claimed[p.s1]) {
+          const pos1 = simPos[p.s1] !== undefined ? simPos[p.s1] : saved[turn][p.s1];
+          if (pos1 < STEPS[p.s1] && (simCols.includes(p.s1) || simCols.length < 3)) {
+            can1 = true;
+            if (!simCols.includes(p.s1)) simCols.push(p.s1);
+            simPos[p.s1] = pos1 + 1;
+          }
+        }
+        if (!claimed[p.s2]) {
+          const pos2 = simPos[p.s2] !== undefined ? simPos[p.s2] : saved[turn][p.s2];
+          if (pos2 < STEPS[p.s2] && (simCols.includes(p.s2) || simCols.length < 3)) {
+            can2 = true;
+          }
+        }
+
+        if (can1 && can2) {
+          options.push({
+            label: `Usar ${p.s1} (${p.l1}) E ${p.s2} (${p.l2})`,
+            moves: [p.s1, p.s2]
+          });
+        } else {
+          if (canAdvance(p.s1, active)) {
+            options.push({ label: `Usar apenas ${p.s1} (${p.l1})`, moves: [p.s1] });
+          }
+          if (p.s2 !== p.s1 && canAdvance(p.s2, active)) {
+            options.push({ label: `Usar apenas ${p.s2} (${p.l2})`, moves: [p.s2] });
+          }
+        }
+      });
+      const seen = new Set();
+      return options.filter(o => {
+        const key = o.moves.join(",");
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function rollDice() {
+      if (gameOver || rolled) return;
+      if (window.playSfx) window.playSfx('dice');
+      dice = [1,2,3,4].map(() => Math.floor((window.gameRand ? window.gameRand() : Math.random())*6) + 1);
+      rolled = true;
+      closeOracle();
+      rollsInTurn++;
+      document.getElementById("diceRow").innerHTML = dice.map(v => window.renderPipDie(v, true)).join("");
+      document.getElementById("btnRoll").disabled = true;
+      document.getElementById("btnBank").disabled = true;
+
+      const opts = getValidPairings(dice);
+      const box = document.getElementById("pairOptions");
+      box.innerHTML = "";
+
+      if (opts.length === 0) {
+        if (window.playSfx) window.playSfx('error');
+        updateUI(`💥 Sem jogada válida para ${playerName(turn)}! Avanço temporário perdido.`);
+        setTimeout(() => {
+          temp = {};
+          hoverCols = [];
+          switchTurn();
+        }, 1500);
+        return;
+      }
+
+      opts.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "pair-btn";
+        const probInfo = opt.moves.map(c => `${c}: ${WAYS_36[c]}/36`).join(" • ");
+        btn.innerHTML = `${opt.label}<br><small style="opacity:0.8;">Prob. soma: ${probInfo}</small>`;
+        btn.onmouseenter = () => { hoverCols = opt.moves; renderTrees(); renderOracleMatrix(); };
+        btn.onmouseleave = () => { hoverCols = []; renderTrees(); renderOracleMatrix(); };
+        btn.onclick = () => applyMove(opt.moves);
+        box.appendChild(btn);
+      });
+
+      if (isCpuTurn()) {
+        setTimeout(() => {
+          const diff = window.getAiDifficulty ? window.getAiDifficulty() : 'estrategista';
+          if (diff === 'aprendiz') {
+            const pick = opts[Math.floor((window.gameRand ? window.gameRand() : Math.random()) * opts.length)];
+            applyMove(pick.moves);
+          } else if (diff === 'mestre') {
+            opts.sort((a, b) => scorePairing(b.moves) - scorePairing(a.moves));
+            applyMove(opts[0].moves);
+          } else {
+            opts.sort((a, b) => b.moves.length - a.moves.length);
+            applyMove(opts[0].moves);
+          }
+        }, 850);
+      } else {
+        updateUI(`${playerName(turn)}: Escolha uma combinação de soma abaixo.`);
+      }
+    }
+
+    function scorePairing(moves) {
+      let sc = moves.length * 10;
+      moves.forEach(c => {
+        const cur = temp[c] !== undefined ? temp[c] : saved[turn][c];
+        const ratio = (cur + 1) / STEPS[c];
+        sc += WAYS_36[c] * 1.5 + ratio * 18;
+      });
+      return sc;
+    }
+
+    function applyMove(moves) {
+      if (window.playSfx) window.playSfx('success');
+      if (!isCpuTurn() && window.pipaMoveMade) window.pipaMoveMade();
+      moves.forEach(col => {
+        const cur = temp[col] !== undefined ? temp[col] : saved[turn][col];
+        temp[col] = Math.min(STEPS[col], cur + 1);
+      });
+      hoverCols = [];
+      rolled = false;
+      document.getElementById("pairOptions").innerHTML = "";
+      document.getElementById("btnRoll").disabled = false;
+      document.getElementById("btnBank").disabled = false;
+      updateUI(`${playerName(turn)} avançou! Consulte o Oráculo e decida: 'Parar e Salvar' ou 'Rolar 4 Dados'.`);
+
+      if (isCpuTurn()) {
+        setTimeout(() => {
+          const diff = window.getAiDifficulty ? window.getAiDifficulty() : 'estrategista';
+          const active = getActiveCols();
+          const reachedTop = active.some(c => temp[c] >= STEPS[c]);
+          const bustProb = estimateBustProbability();
+          if (diff === 'aprendiz') {
+            if (active.length >= 2 || reachedTop) bankProgress();
+            else rollDice();
+          } else if (diff === 'mestre') {
+            if (reachedTop || (active.length >= 3 && bustProb >= 14)) bankProgress();
+            else rollDice();
+          } else {
+            if (active.length >= 3 || reachedTop) bankProgress();
+            else rollDice();
+          }
+        }, 900);
+      }
+    }
+
+    function bankProgress() {
+      if (rolled || Object.keys(temp).length === 0) return;
+
+      // Verifica conquista da medalha extra: parar com 3 alpinistas ativos no limite ≤ 50% (≤ 18/36 pares) após 2+ rolagens
+      const statsBeforeBank = getTwoDiceOracleStats();
+      let unlockedLimit50Now = false;
+      if (
+        turn === 1 &&
+        statsBeforeBank.active.length === 3 &&
+        statsBeforeBank.favorableWays <= 18 &&
+        rollsInTurn >= 2 &&
+        !limit50MedalEarned
+      ) {
+        limit50MedalEarned = true;
+        unlockedLimit50Now = true;
+        const badge = document.getElementById("badgeLimit50");
+        badge.classList.add("earned");
+        badge.textContent = "🏅 Estrategista do Limite 50%!";
+        if (window.addLogicPoints) window.addLogicPoints(3, 'Parada Estratégica no Limite de 50%');
+        if (window.pipaMarkMathGoal) window.pipaMarkMathGoal('parou no limite de 50%');
+      }
+
+      if (turn === 1) {
+        const climbed = Object.entries(temp).reduce((acc, [c, pos]) => acc + (pos - saved[1][Number(c)]), 0);
+        if (!bestBank || climbed > bestBank.n) {
+          bestBank = { n: climbed, desc: `Subiu ${climbed} degrau(s) num só turno nas colunas ${Object.keys(temp).join(', ')} e parou na hora certa (${rollsInTurn} rolagem(ns)).` };
+        }
+      }
+      let claimedNew = false;
+      Object.entries(temp).forEach(([colStr, pos]) => {
+        const col = Number(colStr);
+        saved[turn][col] = pos;
+        if (pos >= STEPS[col] && !claimed[col]) {
+          claimed[col] = turn;
+          claimedNew = true;
+        }
+      });
+      if (window.playSfx) window.playSfx((claimedNew || unlockedLimit50Now) ? 'bonus' : 'click');
+      temp = {};
+      const wins = countWins(turn);
+      if (wins >= 3) {
+        gameOver = true;
+        document.getElementById("btnRoll").disabled = true;
+        document.getElementById("btnBank").disabled = true;
+        const vsAI = document.getElementById("modeSelect").value === "cpu";
+        const winner = playerName(turn);
+        updateUI(`🏆 ${winner} conquistou 3 palmeiras e venceu!`);
+        if (window.pipaEndMatch) {
+          window.pipaEndMatch({
+            result: turn === 1 || !vsAI ? 'win' : 'loss',
+            vsAI,
+            title: vsAI ? (turn === 1 ? '🏆 Vitória!' : '🤖 Desta vez a IA venceu') : `🏆 Vitória do ${winner}!`,
+            detail: `Palmeiras: Jogador 1 <strong>${countWins(1)}</strong> • ${playerName(2)} <strong>${countWins(2)}</strong>`,
+            best: bestBank ? bestBank.desc : '',
+            rematch: resetGame
+          });
+        }
+        return;
+      }
+      if (unlockedLimit50Now) {
+        updateUI(`🏅 MEDALHA EXTRA! Você parou no limite estratégico (${statsBeforeBank.favorableWays}/36 ≤ 50%) e ganhou +3 🧠 Pontos de Lógica!`);
+        setTimeout(switchTurn, 1400);
+      } else {
+        switchTurn();
+      }
+    }
+
+    function switchTurn() {
+      rolled = false;
+      rollsInTurn = 0;
+      closeOracle();
+      turn = turn === 1 ? 2 : 1;
+      document.getElementById("pairOptions").innerHTML = "";
+      document.getElementById("btnRoll").disabled = isCpuTurn();
+      document.getElementById("btnBank").disabled = true;
+      updateUI(`Vez de ${playerName(turn)}!`);
+      if (isCpuTurn() && !gameOver) {
+        setTimeout(rollDice, 850);
+      }
+    }
+
+    function isCpuTurn() {
+      return turn === 2 && document.getElementById("modeSelect").value === "cpu";
+    }
+
+    function playerName(p) {
+      if (p === 1) return "Jogador 1";
+      return document.getElementById("modeSelect").value === "cpu" ? "Computador (IA)" : "Jogador 2";
+    }
+
+    function countWins(p) {
+      return Object.values(claimed).filter(v => v === p).length;
+    }
+
+    function renderTrees() {
+      const wrap = document.getElementById("treesWrap");
+      wrap.innerHTML = "";
+      for (let c = 2; c <= 12; c++) {
+        const colDiv = document.createElement("div");
+        colDiv.className = `tree-col ${hoverCols.includes(c) ? 'highlight-col' : ''}`;
+        colDiv.onmouseenter = () => {
+          hoverCols = [c];
+          renderOracleMatrix();
+        };
+        colDiv.onmouseleave = () => {
+          hoverCols = [];
+          renderOracleMatrix();
+        };
+        const topClass = claimed[c] ? `claimed-${claimed[c]}` : "";
+        const topIcon = claimed[c] === 1 ? "🔵" : claimed[c] === 2 ? "🔴" : "🌴";
+        let stepsHtml = "";
+        for (let s = 1; s <= STEPS[c]; s++) {
+          let marks = "";
+          const p1Pos = (turn === 1 && temp[c] !== undefined) ? temp[c] : saved[1][c];
+          const p2Pos = (turn === 2 && temp[c] !== undefined) ? temp[c] : saved[2][c];
+          if (p1Pos === s) marks += `<span class="marker m-p1 ${turn===1 && temp[c]===s ? 'm-temp':''}">1</span>`;
+          if (p2Pos === s) marks += `<span class="marker m-p2 ${turn===2 && temp[c]===s ? 'm-temp':''}">2</span>`;
+          stepsHtml += `<div class="step-cell">${marks}</div>`;
+        }
+        const pct = ((WAYS_36[c] / 36) * 100).toFixed(1).replace('.', ',');
+        const barW = Math.round((WAYS_36[c] / 6) * 100);
+        colDiv.innerHTML = `
+          <div class="tree-top ${topClass}">${topIcon} ${c}</div>
+          <div class="tree-steps">${stepsHtml}</div>
+          <div class="prob-foot" title="${WAYS_36[c]} combinações em 36 (${pct}%)">
+            ${WAYS_36[c]}/36 (${pct}%)
+            <div class="prob-bar" style="width:${barW}%"></div>
+          </div>`;
+        wrap.appendChild(colDiv);
+      }
+    }
+
+    function updateUI(msg) {
+      document.getElementById("statusBanner").textContent = msg;
+      document.getElementById("wins1").textContent = countWins(1);
+      document.getElementById("wins2").textContent = countWins(2);
+      const act = getActiveCols();
+      document.getElementById("activeCount").textContent = `${act.length}/3`;
+      document.getElementById("pill1").classList.toggle("active", turn === 1);
+      document.getElementById("pill2").classList.toggle("active", turn === 2);
+
+      renderOraclePanel();
+      renderTrees();
+    }
+
+    resetGame();
+  </script>
+</body>
+</html>

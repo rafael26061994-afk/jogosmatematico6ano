@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratório Digital PIPA — Jogos Matemáticos 6º Ano</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" href="assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .hero {
+      background: radial-gradient(circle at top right, #1d4ed8 0%, #0f172a 60%, #090d16 100%);
+      color: #f8fafc;
+      padding: 40px 20px 34px;
+      text-align: center;
+      border-bottom: 3px solid #3b82f6;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      background: rgba(59, 130, 246, 0.22);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      color: #bfdbfe;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-size: 2.15rem;
+      font-weight: 900;
+      margin-bottom: 10px;
+      letter-spacing: -0.6px;
+      line-height: 1.2;
+    }
+    .hero p {
+      max-width: 780px;
+      margin: 0 auto 18px;
+      color: #cbd5e1;
+      font-size: 1.03rem;
+    }
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .hero-pill {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    /* Medals & Progress Bar */
+    .medals-panel {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    }
+    .medals-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .medals-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .progress-bar-wrap {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #0d9488, #f59e0b);
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+    .medals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+    .medal-chip {
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      transition: 0.2s;
+    }
+    .medal-chip.unlocked {
+      background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
+      border-color: #f59e0b;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.18);
+    }
+    .medal-chip.locked {
+      opacity: 0.62;
+      filter: grayscale(0.85);
+    }
+    .medal-icon { font-size: 1.5rem; display: block; margin-bottom: 3px; }
+    .medal-name { font-size: 0.78rem; font-weight: 800; color: #0f172a; display: block; line-height: 1.25; }
+    .medal-count { font-size: 0.72rem; color: #475569; font-weight: 600; }
+
+    /* Filter & Search Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+      background: #fff;
+      padding: 14px 16px;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      border: 1.5px solid #e2e8f0;
+    }
+    .filter-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .filter-btn {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1.5px solid #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-btn:hover { background: #e2e8f0; }
+    .filter-btn.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+      max-width: 340px;
+      position: relative;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-box input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 20px;
+    }
+    .game-card {
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.09);
+      border: 1.5px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.18);
+      border-color: #93c5fd;
+    }
+    .game-card.hidden { display: none; }
+    .card-top {
+      padding: 18px 20px 14px;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .card-top h3 { font-size: 1.24rem; font-weight: 800; line-height: 1.25; }
+    .card-icon {
+      font-size: 1.9rem;
+      background: rgba(255,255,255,0.18);
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .card-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .math-tag {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 0.77rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid #bfdbfe;
+    }
+    .bim-tag {
+      display: inline-block;
+      background: #f0fdf4;
+      color: #166534;
+      font-size: 0.77rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid #bbf7d0;
+    }
+    .card-medal-status {
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #475569;
+    }
+    .card-medal-status.won {
+      color: #b45309;
+    }
+    .card-body p {
+      font-size: 0.91rem;
+      color: #475569;
+      margin-bottom: 16px;
+      flex: 1;
+    }
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .play-link {
+      flex: 1;
+      text-align: center;
+      background: #0f172a;
+      color: #fff;
+      text-decoration: none;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .play-link:hover { background: #2563eb; }
+    .btn-quick-rules {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1.5px solid #cbd5e1;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-quick-rules:hover {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+    }
+
+    /* v11: Expedição PIPA, missão da semana e estrelas */
+    .expedition {
+      background: radial-gradient(circle at 20% 10%, #1e3a8a 0%, #0f172a 70%);
+      color: #e2e8f0; border-radius: 18px; padding: 16px 18px; margin-bottom: 18px;
+      border: 2px solid #3b82f6; box-shadow: 0 10px 25px -5px rgba(15,23,42,0.3);
+      display: grid; grid-template-columns: 170px 1fr; gap: 16px; align-items: center;
+    }
+    .expedition h2 { font-size: 1.1rem; color: #fde047; margin-bottom: 4px; }
+    .expedition p { font-size: 0.86rem; color: #cbd5e1; }
+    .kite-svg { width: 100%; max-width: 170px; }
+    .kite-piece { stroke: #0f172a; stroke-width: 2; transition: fill 0.4s ease; }
+    .kite-piece.off { fill: #334155; }
+    .territories { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-top: 10px; }
+    .territory {
+      background: rgba(255,255,255,0.06); border: 1.5px solid #475569; border-radius: 12px; padding: 8px;
+      color: #f8fafc; text-decoration: none; display: flex; flex-direction: column; gap: 2px; transition: 0.15s;
+    }
+    .territory:hover { border-color: #fde047; transform: translateY(-2px); }
+    .territory.won { border-color: #facc15; background: rgba(250,204,21,0.12); }
+    .territory .t-icon { font-size: 1.3rem; }
+    .territory .t-name { font-weight: 800; font-size: 0.82rem; }
+    .territory .t-stars { font-size: 0.85rem; letter-spacing: 1px; }
+    .weekly-mission {
+      margin-top: 12px; background: rgba(13,148,136,0.18); border: 1.5px dashed #2dd4bf; border-radius: 12px;
+      padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      font-size: 0.86rem;
+    }
+    .weekly-mission a { background: #0d9488; color: #fff; padding: 7px 12px; border-radius: 10px; font-weight: 800; text-decoration: none; }
+    .medal-stars { font-size: 0.8rem; letter-spacing: 1px; }
+    @media (max-width: 640px) {
+      .expedition { grid-template-columns: 1fr; }
+      .kite-svg { max-width: 140px; margin: 0 auto; display: block; }
+      .hero { padding: 26px 14px 22px; }
+      .hero h1 { font-size: 1.6rem; }
+    }
+
+    .footer {
+      text-align: center;
+      padding: 28px 16px;
+      color: #64748b;
+      font-size: 0.85rem;
+      border-top: 1px solid #e2e8f0;
+      margin-top: 38px;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <span class="hero-eyebrow">Programa PIPA • SEE-MG • Metodologia Mind Lab</span>
+    <h1>🎲 Jogos Matemáticos — 6º Ano</h1>
+    <p>Laboratório digital interativo do componente curricular <strong>AFMAT02 — Jogos Matemáticos (6º Ano)</strong>. Explore os 7 jogos ao longo dos 4 bimestres, conquiste medalhas matemáticas e jogue contra o Computador ou em dupla.</p>
+    <div class="hero-badges">
+      <span class="hero-pill">📚 7 Jogos Completos do 6º Ano</span>
+      <span class="hero-pill">🏅 Sistema de Medalhas & Boletim</span>
+      <span class="hero-pill">🎯 Prever, justificar e testar no tabuleiro</span>
+      <span class="hero-pill">🪁 Expedição PIPA & 3 estrelas por jogo</span>
+      <span class="hero-pill">♿ Acessibilidade, Áudio & Libras</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Expedição PIPA: cada território é um jogo; cada vitória devolve um pedaço da pipa -->
+    <section class="expedition" aria-label="Expedição PIPA">
+      <svg class="kite-svg" viewBox="0 0 160 220" role="img" aria-label="Pipa formada pelas vitórias nos 7 jogos">
+        <polygon class="kite-piece off" data-slug="lets-go" points="80,10 80,90 30,90"/>
+        <polygon class="kite-piece off" data-slug="decifrando-codigos" points="80,10 130,90 80,90"/>
+        <polygon class="kite-piece off" data-slug="gamao" points="30,90 80,90 80,160"/>
+        <polygon class="kite-piece off" data-slug="equilibrio" points="80,90 130,90 80,160"/>
+        <path d="M80,160 C70,175 95,180 82,195 C72,205 92,210 85,218" stroke="#94a3b8" stroke-width="2" fill="none"/>
+        <polygon class="kite-piece off" data-slug="formas-e-cores" points="70,172 82,178 70,184"/>
+        <polygon class="kite-piece off" data-slug="quatro-elementos" points="92,190 80,196 92,202"/>
+        <polygon class="kite-piece off" data-slug="mancala" points="76,206 88,211 76,216"/>
+      </svg>
+      <div>
+        <h2>🪁 Expedição PIPA</h2>
+        <p>Sete territórios, um para cada jogo. Cada vitória devolve um pedaço da grande pipa. Em cada jogo há 3 estrelas: <strong>vencer</strong>, <strong>cumprir a meta matemática</strong> e <strong>explicar a estratégia</strong>.</p>
+        <div class="territories" id="territoriesGrid"></div>
+        <div class="weekly-mission" id="weeklyMission"></div>
+      </div>
+    </section>
+
+    <!-- Painel de Conquistas e Medalhas do Estudante + Painel do Professor -->
+    <section class="medals-panel" aria-label="Quadro de Medalhas do Estudante">
+      <div class="medals-header">
+        <div class="medals-title">
+          <span>🏆 Quadro de Medalhas do 6º Ano</span>
+          <span class="badge badge-6" id="medalSummaryBadge">0 / 7 Conquistadas</span>
+          <span class="badge badge-both" id="masterTrophyBadge" style="display:none;">🏆 Mestre do Laboratório PIPA — 6º Ano</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-accent" style="padding:6px 12px;font-size:0.83rem;" onclick="launchRandomGame()">🎲 Desafio Surpresa</button>
+          <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:0.83rem;" onclick="copyStudentReport()">📋 Copiar Boletim</button>
+          <button type="button" class="btn btn-secondary" style="padding:6px 12px;font-size:0.83rem;" onclick="openStudentPortfolio()">🖨️ Portfólio / Certificado</button>
+          <button type="button" class="btn btn-purple" style="padding:6px 12px;font-size:0.83rem;" onclick="openTeacherPanel()">👩‍🏫 Painel do Professor</button>
+          <button type="button" class="btn btn-outline" style="padding:6px 12px;font-size:0.83rem;" onclick="resetStudentProgress()">↺ Zerar Progresso</button>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="medalProgressFill"></div>
+      </div>
+      <div class="medals-grid" id="medalsGrid"></div>
+    </section>
+
+    <!-- Barra de Filtro e Busca -->
+    <div class="filter-bar">
+      <div class="filter-btns" role="group" aria-label="Filtrar jogos por bimestre">
+        <button class="filter-btn active" data-bim="all" onclick="filterGames('all', this)">Todos (7)</button>
+        <button class="filter-btn" data-bim="1" onclick="filterGames('1', this)">1º Bimestre (2)</button>
+        <button class="filter-btn" data-bim="2" onclick="filterGames('2', this)">2º Bimestre (2)</button>
+        <button class="filter-btn" data-bim="3" onclick="filterGames('3', this)">3º Bimestre (2)</button>
+        <button class="filter-btn" data-bim="4" onclick="filterGames('4', this)">4º Bimestre (1)</button>
+      </div>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="🔍 Buscar jogo ou tema (ex: fração, resto, dados)..." oninput="applyFilters()" aria-label="Buscar jogo ou tema matemático" />
+      </div>
+    </div>
+
+    <div class="games-grid" id="gamesGrid">
+      <!-- 1. Let's Go -->
+      <article class="game-card" data-slug="lets-go" data-bim="1" data-tags="lets go dados soma composicao probabilidade risco 1 bimestre">
+        <div class="card-top" style="background:linear-gradient(135deg,#047857,#065f46);">
+          <div>
+            <span class="badge badge-6" style="margin-bottom:6px;">1º Bimestre • Probabilidade</span>
+            <h3>1. Let's Go</h3>
+          </div>
+          <div class="card-icon">🐒</div>
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="bim-tag">1º Bimestre</span>
+            <span class="math-tag">Composição Aditiva &amp; Soma de 2 Dados</span>
+          </div>
+          <div class="card-medal-status" id="status-lets-go">🔒 Medalha: Escalador Probabilístico</div>
+          <p>Role 4 dados visuais, agrupe-os em dois pares e suba nas palmeiras de 2 a 12. Antes de abrir o Oráculo dos 36 pares, aposte: o risco de rolar de novo é seguro, médio ou arriscado?</p>
+          <div class="card-actions">
+            <a class="play-link" href="jogos/lets-go.html">▶ Jogar Agora</a>
+            <button type="button" class="btn-quick-rules" onclick="showQuickRules('lets-go')" title="Ver resumo das regras">❓ Como Jogar</button>
+            <button type="button" class="btn-quick-rules" onclick="speakCard(this)" title="Ouvir descrição do jogo">🔊</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. Decifrando Códigos -->
+      <article class="game-card" data-slug="decifrando-codigos" data-bim="1" data-tags="decifrando codigos ordenacao intervalos desigualdades deducao 1 bimestre">
+        <div class="card-top" style="background:linear-gradient(135deg,#1d4ed8,#1e3a8a);">
+          <div>
+            <span class="badge badge-6" style="margin-bottom:6px;">1º Bimestre • Lógica &amp; Números</span>
+            <h3>2. Decifrando Códigos</h3>
+          </div>
+          <div class="card-icon">🔐</div>
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="bim-tag">1º Bimestre</span>
+            <span class="math-tag">Ordenação (0–11) &amp; Intervalos</span>
+          </div>
+          <div class="card-medal-status" id="status-decifrando-codigos">🔒 Medalha: Detetive dos Intervalos</div>
+          <p>Organize peças pretas e brancas em ordem crescente (0 a 11) e use a Grade Zebra para deduzir o código da IA sem chutar.</p>
+          <div class="card-actions">
+            <a class="play-link" href="jogos/decifrando-codigos.html">▶ Jogar Agora</a>
+            <button type="button" class="btn-quick-rules" onclick="showQuickRules('decifrando-codigos')" title="Ver resumo das regras">❓ Como Jogar</button>
+            <button type="button" class="btn-quick-rules" onclick="speakCard(this)" title="Ouvir descrição do jogo">🔊</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3. Gamão -->
+      <article class="game-card" data-slug="gamao" data-bim="2" data-tags="gamao contagem espaco amostral multiplos divisores 24 dados 2 bimestre">
+        <div class="card-top" style="background:linear-gradient(135deg,#92400e,#78350f);">
+          <div>
+            <span class="badge badge-6" style="margin-bottom:6px;">2º Bimestre • Múltiplos &amp; Divisores</span>
+            <h3>3. Gamão</h3>
+          </div>
+          <div class="card-icon">🎲</div>
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="bim-tag">2º Bimestre</span>
+            <span class="math-tag">Múltiplos (Duplos 4×) &amp; Divisores de 24</span>
+          </div>
+          <div class="card-medal-status" id="status-gamao">🔒 Medalha: Estrategista dos Dados</div>
+          <p>Percorra os 4 quadrantes de 6 casas, acompanhe a corrida de pips e erga muros para proteger suas peças. Tem versão curta de 8 peças.</p>
+          <div class="card-actions">
+            <a class="play-link" href="jogos/gamao.html">▶ Jogar Agora</a>
+            <button type="button" class="btn-quick-rules" onclick="showQuickRules('gamao')" title="Ver resumo das regras">❓ Como Jogar</button>
+            <button type="button" class="btn-quick-rules" onclick="speakCard(this)" title="Ouvir descrição do jogo">🔊</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 4. Equilíbrio -->
+      <article class="game-card" data-slug="equilibrio" data-bim="2" data-tags="equilibrio multiplos parcelas iguais hexagonal espacial 2 bimestre">
+        <div class="card-top" style="background:linear-gradient(135deg,#6d28d9,#4c1d95);">
+          <div>
+            <span class="badge badge-6" style="margin-bottom:6px;">2º Bimestre • Multiplicação &amp; Espaço</span>
+            <h3>4. Equilíbrio</h3>
+          </div>
+          <div class="card-icon">⬡</div>
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="bim-tag">2º Bimestre</span>
+            <span class="math-tag">Múltiplos &amp; Visão Espacial Hexagonal</span>
+          </div>
+          <div class="card-medal-status" id="status-equilibrio">🔒 Medalha: Arquiteto Hexagonal</div>
+          <p>Encaixe peças numéricas nas 19 casas do hexágono alinhado e use o Raio-X das 3 Linhas para multiplicar cada direção sem misturar valores.</p>
+          <div class="card-actions">
+            <a class="play-link" href="jogos/equilibrio.html">▶ Jogar Agora</a>
+            <button type="button" class="btn-quick-rules" onclick="showQuickRules('equilibrio')" title="Ver resumo das regras">❓ Como Jogar</button>
+            <button type="button" class="btn-quick-rules" onclick="speakCard(this)" title="Ouvir descrição do jogo">🔊</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 5. Formas e Cores -->
+      <article class="game-card" data-slug="formas-e-cores" data-bim="3" data-tags="formas e cores poliominos area divisores 484 fracoes geometria 3 bimestre">
+        <div class="card-top" style="background:linear-gradient(135deg,#be123c,#881337);">
+          <div>
+            <span class="badge badge-6" style="margin-bottom:6px;">3º Bimestre • Geometria &amp; Área</span>
+            <h3>5. Formas e Cores</h3>
+          </div>
+          <div class="card-icon">🧩</div>
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="bim-tag">3º Bimestre</span>
+            <span class="math-tag">Poliominós, Área (484) &amp; Frações</span>
+          </div>
+          <div class="card-medal-status" id="status-formas-e-cores">🔒 Medalha: Mestre dos Poliominós</div>
+          <p>Gire e espelhe seus 21 poliominós no tabuleiro 22×22 (ou 14×14 na partida rápida) e acompanhe a fração de área conquistada.</p>
+          <div class="card-actions">
+            <a class="play-link" href="jogos/formas-e-cores.html">▶ Jogar Agora</a>
+            <button type="button" class="btn-quick-rules" onclick="showQuickRules('formas-e-cores')" title="Ver resumo das regras">❓ Como Jogar</button>
+            <button type="button" class="btn-quick-rules" onclick="speakCard(this)" title="Ouvir descrição do jogo">🔊</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 6. Quatro Elementos -->
+      <article class="game-card" data-slug="quatro-elementos" data-bim="3" data-tags="quatro elementos fracao quantidade 13 52 ciclos porcentagem 3 bimestre">
+        <div class="card-top" style="background:linear-gradient(135deg,#0f766e,#115e59);">
+          <div>
+            <span class="badge badge-6" style="margin-bottom:6px;">3º Bimestre • Frações &amp; Ciclos</span>
+            <h3>6. Quatro Elementos</h3>
+          </div>
+          <div class="card-icon">🔥</div>
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="bim-tag">3º Bimestre</span>
+            <span class="math-tag">Fração (13/52 = 1/4) &amp; Ciclos</span>
+          </div>
+          <div class="card-medal-status" id="status-quatro-elementos">🔒 Medalha: Guardião Elemental</div>
+          <p>Gerencie suas 13 cartas (1 a 12 e o Mago), acompanhe os 3 oponentes e use frações e a soma 78 para vencer os altares.</p>
+          <div class="card-actions">
+            <a class="play-link" href="jogos/quatro-elementos.html">▶ Jogar Agora</a>
+            <button type="button" class="btn-quick-rules" onclick="showQuickRules('quatro-elementos')" title="Ver resumo das regras">❓ Como Jogar</button>
+            <button type="button" class="btn-quick-rules" onclick="speakCard(this)" title="Ouvir descrição do jogo">🔊</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 7. Mancala -->
+      <article class="game-card" data-slug="mancala" data-bim="4" data-tags="mancala divisao euclidiana quociente resto 13 consciencia negra 4 bimestre">
+        <div class="card-top" style="background:linear-gradient(135deg,#b45309,#7c2d12);">
+          <div>
+            <span class="badge badge-6" style="margin-bottom:6px;">4º Bimestre • Consciência Negra</span>
+            <h3>7. Mancala</h3>
+          </div>
+          <div class="card-icon">🌱</div>
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="bim-tag">4º Bimestre</span>
+            <span class="math-tag">Divisão Euclidiana (Resto por 13)</span>
+          </div>
+          <div class="card-medal-status" id="status-mancala">🔒 Medalha: Sábio da Divisão</div>
+          <p>Família de jogos africanos de semeadura: preveja onde cai a última semente com S = 13 × q + r e encare a trilha de 15 quebra-cabeças.</p>
+          <div class="card-actions">
+            <a class="play-link" href="jogos/mancala.html">▶ Jogar Agora</a>
+            <button type="button" class="btn-quick-rules" onclick="showQuickRules('mancala')" title="Ver resumo das regras">❓ Como Jogar</button>
+            <button type="button" class="btn-quick-rules" onclick="speakCard(this)" title="Ouvir descrição do jogo">🔊</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <!-- Modal de Resumo Rápido das Regras -->
+  <div class="modal-backdrop" id="quickRulesModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+    <div class="modal-card" id="qrCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;">
+        <h2 id="qrTitle" style="border:none;margin:0;padding:0;">Como Jogar</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('qrCard')">🔊 Ouvir</button>
+      </div>
+      <div id="qrBody"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+        <a id="qrPlayBtn" href="#" class="btn btn-primary" style="text-decoration:none;">▶ Abrir Jogo</a>
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('quickRulesModal').classList.remove('open')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal do Painel do Professor (Rotação por Estações 35 min) -->
+  <div class="modal-backdrop" id="teacherModal" role="dialog" aria-modal="true" aria-labelledby="teacherModalTitle">
+    <div class="modal-card" id="teacherModalCard" style="max-width:760px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;">
+        <h2 id="teacherModalTitle" style="border:none;margin:0;padding:0;">👩‍🏫 Painel do Professor — PIPA 6º Ano</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('teacherModalCard')">🔊 Ouvir</button>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+        <button type="button" id="btnTeacherTab_stations" class="filter-btn active" onclick="switchTeacherTab('stations')">⏱️ Estações (35 min)</button>
+        <button type="button" id="btnTeacherTab_errors" class="filter-btn" onclick="switchTeacherTab('errors')">⚠️ Erros Comuns & Mediação</button>
+        <button type="button" id="btnTeacherTab_skills" class="filter-btn" onclick="switchTeacherTab('skills')">📈 Habilidades (jogadas reais)</button>
+        <button type="button" id="btnTeacherTab_export" class="filter-btn" onclick="switchTeacherTab('export')">📊 Consolidar Turma & CSV</button>
+      </div>
+
+      <div id="teacherTab_stations">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;background:#f8fafc;padding:10px;border-radius:10px;border:1.5px solid #cbd5e1;">
+          <label for="teacherBimSelect" style="font-weight:700;font-size:0.88rem;">Bimestre:</label>
+          <select id="teacherBimSelect" onchange="renderTeacherStations()">
+            <option value="1">1º Bimestre (Let's Go + Decifrando Códigos)</option>
+            <option value="2">2º Bimestre (Gamão + Equilíbrio)</option>
+            <option value="3">3º Bimestre (Formas e Cores + Quatro Elementos)</option>
+            <option value="4">4º Bimestre (Mancala — Consciência Negra)</option>
+          </select>
+          <button type="button" class="btn btn-secondary" style="padding:6px 12px;font-size:0.84rem;" onclick="toggleClassTimer(10)">
+            ⏱️ Estação 10:00
+          </button>
+          <button type="button" class="btn btn-accent" style="padding:6px 12px;font-size:0.84rem;" onclick="toggleClassTimer(35)">
+            ⏱️ Aula 35:00
+          </button>
+          <span id="teacherClockDisplay" style="font-weight:800;font-size:1rem;color:#1e3a8a;margin-left:auto;">--:--</span>
+        </div>
+
+        <div id="teacherStationsBody"></div>
+      </div>
+
+      <div id="teacherTab_errors" style="display:none;">
+        <p style="font-size:0.86rem;color:#334155;margin-bottom:8px;">Mapeamento dos equívocos conceituais mais frequentes no 6º ano e perguntas de intervenção docente:</p>
+        <div id="teacherErrorsBody"></div>
+      </div>
+
+      <div id="teacherTab_skills" style="display:none;">
+        <div id="teacherSkillsBody"></div>
+      </div>
+
+      <div id="teacherTab_export" style="display:none;">
+        <p style="font-size:0.86rem;color:#334155;margin-bottom:8px;">Cole abaixo os boletins enviados pelas duplas (opcional) e exporte a planilha <strong>CSV</strong> com o mapeamento BNCC:</p>
+        <textarea id="teacherPasteBulletins" rows="5" style="width:100%;box-sizing:border-box;padding:9px;border-radius:9px;border:1.5px solid #cbd5e1;font-family:inherit;font-size:0.86rem;" placeholder="Cole aqui os textos gerados pelo botão '📋 Copiar Boletim' dos estudantes..."></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button type="button" class="btn btn-primary" onclick="exportClassCsv()">📥 Baixar Relatório CSV da Turma</button>
+          <button type="button" class="btn btn-secondary" onclick="openStudentPortfolio()">🖨️ Gerar Portfólio Imprimível</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('teacherModal').classList.remove('open')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <strong>Programa PIPA • SEE-MG • Componente Curricular AFMAT02 — Jogos Matemáticos (6º Ano)</strong><br />
+    Material pedagógico digital interativo baseado na Metodologia Mind Lab • Funciona no computador, tablet ou celular.
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script>
+    let currentBim = 'all';
+
+    const QUICK_RULES = {
+      'lets-go': {
+        title: "🐒 Let's Go — Resumo Rápido",
+        url: 'jogos/lets-go.html',
+        goal: 'Conquistar 3 topos das colunas numeradas de 2 a 12 antes do oponente.',
+        steps: [
+          'Clique em <strong>Rolar 4 Dados</strong>.',
+          'Escolha uma das <strong>3 formas de agrupar os 4 dados em 2 pares</strong> (ex.: (A+B) e (C+D)).',
+          'Você pode usar no máximo <strong>3 colunas diferentes</strong> por turno.',
+          'Clique em <strong>Parar e Salvar</strong> para garantir seu progresso. Se nenhuma soma servir, você perde o avanço não salvo daquele turno!'
+        ]
+      },
+      'decifrando-codigos': {
+        title: '🔐 Decifrando Códigos — Resumo Rápido',
+        url: 'jogos/decifrando-codigos.html',
+        goal: 'Descobrir todos os números ocultos do código secreto do adversário.',
+        steps: [
+          'As peças são ordenadas da esquerda para a direita do <strong>menor para o maior (0 a 11)</strong>.',
+          'Se houver empate numérico, a peça <strong>Preta vem sempre antes da Branca</strong>.',
+          'Compre uma peça, clique em uma peça oculta (?) do oponente e digite seu palpite (use o Investigador de Intervalos se precisar!).',
+          'Se acertar, pode tentar outra peça; se errar, a peça comprada é revelada no seu próprio código.'
+        ]
+      },
+      'gamao': {
+        title: '🎲 Gamão — Resumo Rápido',
+        url: 'jogos/gamao.html',
+        goal: 'Levar suas 15 peças até seu quadrante final e retirá-las todas do tabuleiro.',
+        steps: [
+          'Role os 2 dados. Se tirar valores iguais (<strong>duplo</strong>), você joga 4 vezes aquele número!',
+          'Selecione uma casa com suas peças e clique na casa de destino indicada em verde.',
+          'Casas com 2 ou mais peças adversárias são bloqueadas; se houver apenas 1 peça inimiga, você a captura para a Barra Central.'
+        ]
+      },
+      'equilibrio': {
+        title: '⬡ Equilíbrio — Resumo Rápido',
+        url: 'jogos/equilibrio.html',
+        goal: 'Somar mais pontos multiplicando linhas de números iguais no tabuleiro hexagonal.',
+        steps: [
+          'Cada peça possui <strong>3 valores</strong>: Vertical (🟡), Diagonal ↗ (🟢) e Diagonal ↖ (🟠).',
+          'Passe o cursor ou toque em uma casa vazia para ver o <strong>Raio-X das 3 Linhas</strong> antes de encaixar.',
+          'Se todos os números de uma linha forem iguais, você ganha <strong>(nº de casas) × (valor)</strong>. Se houver números diferentes, a linha zera!'
+        ]
+      },
+      'formas-e-cores': {
+        title: '🧩 Formas e Cores — Resumo Rápido',
+        url: 'jogos/formas-e-cores.html',
+        goal: 'Encaixar o maior número possível de quadradinhos no tabuleiro 22×22 (484 casas).',
+        steps: [
+          'A primeira peça de cada cor deve cobrir o canto inicial marcado.',
+          'As próximas peças da mesma cor devem tocar <strong>apenas pelos vértices (quinas)</strong>, nunca pelos lados!',
+          'Use <strong>Girar (R)</strong> e <strong>Espelhar (E)</strong> e toque na grade para pré-visualizar e confirmar o encaixe.'
+        ]
+      },
+      'quatro-elementos': {
+        title: '🔥 Quatro Elementos — Resumo Rápido',
+        url: 'jogos/quatro-elementos.html',
+        goal: 'Acionar mais pontos ao final das 13 rodadas usando cartas dos 4 elementos.',
+        steps: [
+          'O baralho tem 4 elementos com 13 cartas cada: 12 numeradas (1 a 12) e 1 <strong>Mago</strong>. Cada jogador recebe 13 cartas.',
+          'Em cada rodada há um elemento ativo: se você tiver carta dele, precisa jogá-la (ou o Mago).',
+          'Leva o altar quem colocou mais pontos nele. O <strong>Mago</strong> copia a maior carta do elemento da rodada. Empate divide os pontos (o resto fica no altar).'
+        ]
+      },
+      'mancala': {
+        title: '🌱 Mancala — Resumo Rápido',
+        url: 'jogos/mancala.html',
+        goal: 'Acumular mais sementes no seu Armazém (Kalah) do que o adversário.',
+        steps: [
+          'Toque em uma cova do seu lado para inspecionar a divisão euclidiana <strong>S = 13 × q + r</strong>.',
+          'Se a última semente cair no seu <strong>Armazém</strong>, você ganha uma <strong>Jogada Bônus</strong>!',
+          'Se cair em uma cova vazia do seu lado, você captura as sementes da cova oposta.'
+        ]
+      }
+    };
+
+    function renderMedalsDashboard() {
+      const prog = window.getStudentProgress();
+      const entries = Object.entries(window.MEDAL_CATALOG);
+      let unlockedCount = 0;
+      let sealsCount = 0;
+
+      const grid = document.getElementById('medalsGrid');
+      grid.innerHTML = entries.map(([slug, meta]) => {
+        const wins = prog.wins[slug] || 0;
+        const hasSeal = !!(prog.logicSeals && prog.logicSeals[slug]);
+        const unlocked = wins > 0;
+        if (unlocked) unlockedCount++;
+        if (hasSeal) sealsCount++;
+
+        const cardStatus = document.getElementById('status-' + slug);
+        if (cardStatus) {
+          if (unlocked) {
+            cardStatus.className = 'card-medal-status won';
+            cardStatus.textContent = `🏅 ${meta.title} (${wins} vitória${wins > 1 ? 's' : ''})${hasSeal ? ' • 💎 Mestre Lógico' : ''}`;
+          } else {
+            cardStatus.className = 'card-medal-status';
+            cardStatus.textContent = `🔒 Medalha: ${meta.title}`;
+          }
+        }
+
+        return `
+          <div class="medal-chip ${unlocked ? 'unlocked' : 'locked'}" title="${meta.game}: ${meta.title}">
+            <span class="medal-icon">${unlocked ? meta.icon : '🔒'}</span>
+            <span class="medal-name">${meta.title}</span>
+            <span class="medal-count">${unlocked ? `${wins} vitória(s)` : meta.game}</span>
+            <span class="medal-stars">${((prog.stars && prog.stars[slug]) || [false, false, false]).map(v => (v ? '⭐' : '☆')).join('')}</span>
+            ${hasSeal ? '<span class="medal-seal-pill">💎 Mestre Lógico</span>' : ''}
+          </div>
+        `;
+      }).join('');
+
+      renderExpedition();
+      document.getElementById('medalSummaryBadge').textContent =
+        `${unlockedCount} / 7 Medalhas • ${sealsCount} / 7 Selos 💎 • ${prog.logicPoints || 0} pts 🧠`;
+      document.getElementById('medalProgressFill').style.width = `${Math.round((unlockedCount / 7) * 100)}%`;
+      const masterBadge = document.getElementById('masterTrophyBadge');
+      if (masterBadge) masterBadge.style.display = unlockedCount === 7 ? 'inline-block' : 'none';
+    }
+
+    const TERRITORIES = {
+      'lets-go': { name: 'Floresta das Palmeiras', color: '#22c55e' },
+      'decifrando-codigos': { name: 'Cidadela dos Códigos', color: '#3b82f6' },
+      'gamao': { name: 'Rota das Caravanas', color: '#a855f7' },
+      'equilibrio': { name: 'Colmeia Hexagonal', color: '#f59e0b' },
+      'formas-e-cores': { name: 'Arquipélago das Formas', color: '#14b8a6' },
+      'quatro-elementos': { name: 'Templo dos Elementos', color: '#ef4444' },
+      'mancala': { name: 'Savana das Sementes', color: '#eab308' }
+    };
+
+    function isoWeek(d) {
+      const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const day = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - day);
+      const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+      return { week: Math.ceil(((date - yearStart) / 86400000 + 1) / 7), year: date.getUTCFullYear() };
+    }
+
+    function renderExpedition() {
+      const prog = window.getStudentProgress();
+      const grid = document.getElementById('territoriesGrid');
+      if (!grid) return;
+      grid.innerHTML = Object.entries(window.MEDAL_CATALOG).map(([slug, meta]) => {
+        const won = (prog.wins[slug] || 0) > 0;
+        const st = (prog.stars && prog.stars[slug]) || [false, false, false];
+        return `<a class="territory ${won ? 'won' : ''}" href="jogos/${slug}.html" title="${meta.game}">
+          <span class="t-icon">${meta.icon}</span>
+          <span class="t-name">${TERRITORIES[slug].name}</span>
+          <span style="font-size:0.72rem;color:#94a3b8;">${meta.game}</span>
+          <span class="t-stars">${st.map(v => (v ? '⭐' : '☆')).join('')}</span>
+        </a>`;
+      }).join('');
+      document.querySelectorAll('.kite-piece').forEach(el => {
+        const slug = el.getAttribute('data-slug');
+        const won = (prog.wins[slug] || 0) > 0;
+        el.classList.toggle('off', !won);
+        if (won) el.setAttribute('fill', TERRITORIES[slug].color);
+        else el.removeAttribute('fill');
+      });
+      const { week, year } = isoWeek(new Date());
+      const slugs = Object.keys(window.MEDAL_CATALOG);
+      const slug = slugs[week % slugs.length];
+      const seed = `PIPA-S${week}-${year}`;
+      const wm = document.getElementById('weeklyMission');
+      if (wm) {
+        wm.innerHTML = `<span>🗓️ <strong>Missão da semana:</strong> ${window.MEDAL_CATALOG[slug].icon} ${window.MEDAL_CATALOG[slug].game} com a semente <code>${seed}</code>. A turma toda recebe os mesmos sorteios. <em>Meta coletiva:</em> juntem as vitórias e as estrelas da turma no quadro.</span>
+          <a href="jogos/${slug}.html?seed=${seed}">▶ Jogar a missão</a>`;
+      }
+    }
+
+    function launchRandomGame() {
+      if (window.playSfx) window.playSfx('dice');
+      const prog = window.getStudentProgress();
+      const slugs = Object.keys(window.MEDAL_CATALOG);
+      const locked = slugs.filter(s => !(prog.wins[s] > 0));
+      const pool = locked.length > 0 ? locked : slugs;
+      const chosen = pool[Math.floor((window.gameRand ? window.gameRand() : Math.random()) * pool.length)];
+      window.location.href = `jogos/${chosen}.html`;
+    }
+
+    function showQuickRules(slug) {
+      const data = QUICK_RULES[slug];
+      if (!data) return;
+      if (window.playSfx) window.playSfx('click');
+      document.getElementById('qrTitle').textContent = data.title;
+      document.getElementById('qrPlayBtn').href = data.url;
+      document.getElementById('qrBody').innerHTML = `
+        <div class="math-box" style="margin-bottom:10px;">
+          <strong>🎯 Objetivo:</strong> ${data.goal}
+        </div>
+        <ol style="padding-left:20px;">
+          ${data.steps.map(s => `<li style="margin-bottom:6px;">${s}</li>`).join('')}
+        </ol>
+      `;
+      document.getElementById('quickRulesModal').classList.add('open');
+    }
+
+    function filterGames(bim, btn) {
+      currentBim = bim;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (window.playSfx) window.playSfx('click');
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      document.querySelectorAll('.game-card').forEach(card => {
+        const bim = card.dataset.bim;
+        const tags = (card.dataset.tags + ' ' + card.innerText).toLowerCase();
+        const matchBim = currentBim === 'all' || bim === currentBim;
+        const matchQuery = !q || tags.includes(q);
+        card.classList.toggle('hidden', !(matchBim && matchQuery));
+      });
+    }
+
+    function speakCard(btn) {
+      const card = btn.closest('.game-card');
+      if (card && window.speakElement) window.speakElement(card);
+    }
+
+    document.addEventListener('DOMContentLoaded', renderMedalsDashboard);
+  </script>
+</body>
+</html>

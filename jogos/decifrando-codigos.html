@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decifrando Códigos — Laboratório PIPA (6º Ano)</title>
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .tiles-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .code-tile {
+      width: 64px;
+      height: 84px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      border: 3px solid #475569;
+      box-shadow: 0 5px 10px rgba(0,0,0,0.15);
+      cursor: pointer;
+      transition: transform 0.15s, outline 0.15s;
+      user-select: none;
+      position: relative;
+    }
+    .code-tile.black { background: #0f172a; color: #f8fafc; border-color: #334155; }
+    .code-tile.white { background: #ffffff; color: #0f172a; border-color: #94a3b8; }
+    .code-tile.selected { outline: 4px solid #f59e0b; transform: translateY(-5px); }
+    .code-tile small { font-size: 0.65rem; font-weight: 700; opacity: 0.85; }
+    .tile-pos-tag {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      opacity: 0.75;
+    }
+
+    .guess-pad {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      max-width: 480px;
+      margin: 12px auto;
+    }
+    .num-btn {
+      padding: 11px 0;
+      border-radius: 8px;
+      border: 2px solid #2563eb;
+      background: #eff6ff;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 1.05rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: 0.15s;
+    }
+    .num-btn:hover { background: #2563eb; color: #fff; }
+    .num-btn.eliminated {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #94a3b8;
+      text-decoration: line-through;
+    }
+    .num-btn.candidate {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+    }
+
+    .interval-box {
+      max-width: 600px;
+      margin: 10px auto 0;
+      background: #fefce8;
+      border: 1.5px solid #facc15;
+      color: #713f12;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    /* =========================================================
+       GRADE DE DEDUÇÃO ESTILO "ZEBRA" — 6º ANO
+       ========================================================= */
+    .zebra-panel {
+      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+      border: 2px solid #3b82f6;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 20px rgba(30, 58, 138, 0.08);
+    }
+    .zebra-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .zebra-title {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .zebra-medal {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: #e2e8f0;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      transition: 0.25s;
+    }
+    .zebra-medal.earned {
+      background: linear-gradient(135deg, #fef08a, #f59e0b);
+      color: #451a03;
+      border-color: #d97706;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+    }
+    .zebra-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .z-tool-btn {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1.5px solid #93c5fd;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: 0.15s;
+    }
+    .z-tool-btn:hover {
+      background: #dbeafe;
+      border-color: #2563eb;
+    }
+    .z-tool-btn.primary {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #1e40af;
+    }
+    .z-tool-btn.primary:hover {
+      background: #1e40af;
+    }
+    .z-tool-btn.gold {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+    .z-tool-btn.gold:hover {
+      background: #fde68a;
+    }
+
+    .zebra-table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+    }
+    .zebra-table {
+      width: 100%;
+      min-width: 620px;
+      border-collapse: collapse;
+      text-align: center;
+      user-select: none;
+    }
+    .zebra-table th,
+    .zebra-table td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 4px;
+    }
+    .zebra-table thead th {
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+    .zebra-table thead th.col-num {
+      cursor: pointer;
+      min-width: 38px;
+      transition: 0.15s;
+    }
+    .zebra-table thead th.col-num:hover {
+      background: #1e40af;
+    }
+    .zebra-table thead th.col-parity-dim {
+      opacity: 0.35;
+    }
+    .zebra-table thead th.col-focused {
+      background: #d97706;
+      color: #ffffff;
+    }
+    .parity-tag {
+      display: block;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: #93c5fd;
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    .zebra-row {
+      transition: background 0.15s;
+    }
+    .zebra-row.selected-row {
+      background: #fef9c3;
+    }
+    .zebra-row.conflict-row {
+      background: #fee2e2 !important;
+      outline: 2px solid #dc2626;
+    }
+    .zebra-row.revealed-row {
+      background: #f1f5f9;
+    }
+
+    .zebra-row-label {
+      text-align: left !important;
+      padding: 6px 10px !important;
+      font-size: 0.82rem;
+      font-weight: 800;
+      min-width: 155px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .z-chip {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      margin-right: 4px;
+    }
+    .z-chip.black { background: #0f172a; color: #f8fafc; }
+    .z-chip.white { background: #ffffff; color: #0f172a; border: 1.5px solid #64748b; }
+    .z-cand-count {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-left: 4px;
+    }
+    .z-cand-count.narrowed {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #4ade80;
+    }
+
+    .z-cell {
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 900;
+      height: 36px;
+      transition: background 0.12s, transform 0.1s;
+    }
+    .z-cell:hover:not(.z-locked) {
+      background: #e0f2fe;
+    }
+    .z-cell.state-no {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .z-cell.state-yes {
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .z-cell.state-blank {
+      color: #cbd5e1;
+    }
+    .z-cell.z-locked {
+      cursor: default;
+    }
+    .z-cell.z-solved-star {
+      background: #fef08a;
+      color: #854d0e;
+      font-size: 1.05rem;
+    }
+    .z-cell.col-parity-dim {
+      opacity: 0.28;
+    }
+    .z-cell.col-focused {
+      outline: 2px solid #f59e0b;
+    }
+
+    .zebra-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: #334155;
+    }
+    .zebra-feedback {
+      margin-top: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #ffffff;
+      border: 1.5px solid #93c5fd;
+      color: #1e3a8a;
+      display: none;
+    }
+    .zebra-feedback.open { display: block; }
+  </style>
+</head>
+<body>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🔐 Decifrando Códigos (Mind Lab Digital)</h1>
+        <span>6º Ano • Ordenação Numérica (0 a 11), Intervalos, Desigualdades e Dedução Lógica</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Nova Partida</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box">
+      <strong>Regra de Ordenação & Desigualdades:</strong> As peças ficam sempre em <strong>ordem crescente</strong> da esquerda para a direita (0 até 11). Se houver empate de número, a peça <strong>PRETA</strong> vem sempre à esquerda da <strong>BRANCA</strong> (ex.: 4 Preta &lt; 4 Branca). Use a <strong>Grade de Dedução Estilo "Zebra"</strong> abaixo para eliminar impossíveis por cor, paridade e intervalo!
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como Jogar — Decifrando Códigos</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> Ser o último jogador a manter pelo menos uma peça do seu código secreta.</li>
+        <li><strong>Passo 1 (Ordenação):</strong> As peças vão de <strong>0 a 11</strong> (pretas e brancas) e ficam sempre em <strong>ordem crescente</strong> da esquerda para a direita. Em caso de empate numérico, a peça <strong>Preta</strong> vem antes da <strong>Branca</strong>.</li>
+        <li><strong>Passo 2 (Grade de Dedução Estilo "Zebra"):</strong> Clique nas células da matriz para alternar entre <strong>✗ (eliminado)</strong>, <strong>✓ (candidato forte)</strong> e <strong>· (em aberto)</strong>, cruzando as peças da sua mão com os limites esquerdo e direito!</li>
+        <li><strong>Passo 3 (Validar Dedução & Palpitar):</strong> Clique em <em>🎯 Validar Dedução (+2 🧠)</em> quando isolar o único candidato possível de uma peça oculta, depois clique no número para confirmar seu palpite!</li>
+      </ol>
+    </div>
+
+    <div class="status-wrap">
+      <div class="status-banner" id="statusBanner">Sua vez! Clique em uma peça oculta (?) do Computador ou use a Grade Zebra para deduzir.</div>
+      <button type="button" class="btn-speak-status" onclick="speakElement('statusBanner')" title="Ouvir mensagem atual">🔊 Ouvir</button>
+    </div>
+
+    <div class="panel">
+      <h3 style="text-align:center;color:#334155;">🤖 Código Secreto do Oponente (Clique em uma peça "?" para adivinhar)</h3>
+      <div class="tiles-row" id="cpuRow"></div>
+    </div>
+
+    <!-- GRADE DE DEDUÇÃO ESTILO "ZEBRA" -->
+    <section class="zebra-panel" id="zebraPanel" aria-label="Grade de Dedução Estilo Zebra">
+      <div class="zebra-header">
+        <div class="zebra-title">
+          <span>🦓 Grade de Dedução Lógica (Estilo "Zebra")</span>
+          <span class="zebra-medal" id="zebraMedalBadge" title="Isole o único número logicamente possível de uma peça oculta e valide sem contradições!">🕵️ Mestre da Grade Zebra (Bloqueada)</span>
+        </div>
+        <button type="button" class="z-tool-btn" id="btnToggleZebra" onclick="toggleZebraVisibility()">🙈 Ocultar Grade</button>
+      </div>
+
+      <div id="zebraBodyWrap">
+        <div class="zebra-toolbar">
+          <button type="button" class="z-tool-btn" onclick="applySeenElimination()" title="Marca ✗ nos números da mesma cor que você já vê na sua mão, na Peça-Pista ou na mesa">🃏 Eliminar Já Vistas</button>
+          <button type="button" class="z-tool-btn" onclick="applyOrderElimination()" title="Marca ✗ nos números que violam a ordem crescente (< e >) em relação às peças reveladas">📏 Aplicar Ordem (&lt; / &gt;)</button>
+          <button type="button" class="z-tool-btn" id="btnParityFilter" onclick="cycleParityFilter()" title="Destaca colunas Pares ou Ímpares para testar hipóteses">🔢 Paridade: Todos</button>
+          <button type="button" class="z-tool-btn gold" onclick="validateZebraDeduction()" title="Verifica se sua dedução está consistente e premia deduções completas!">🎯 Validar Dedução (+2 🧠)</button>
+          <button type="button" class="z-tool-btn" onclick="clearZebraMarks()" title="Limpa todas as marcações manuais das peças ocultas">🧹 Limpar Grade</button>
+        </div>
+
+        <div class="zebra-table-wrap">
+          <table class="zebra-table" id="zebraTable"></table>
+        </div>
+
+        <div class="zebra-legend">
+          <span><strong>Clique na célula:</strong> 1º clique = <strong style="color:#b91c1c;">✗ (Impossível)</strong> • 2º clique = <strong style="color:#15803d;">✓ (Candidato)</strong> • 3º clique = <strong>· (Limpar)</strong></span>
+          <span><strong>Regra de Ouro:</strong> 0 Preta &lt; 0 Branca &lt; 1 Preta &lt; 1 Branca &lt; … &lt; 11 Branca</span>
+        </div>
+
+        <div class="zebra-feedback" id="zebraFeedback"></div>
+      </div>
+    </section>
+
+    <div class="panel" id="actionPanel" style="text-align:center;">
+      <div id="clueDisplay" style="margin-bottom:10px;font-weight:700;"></div>
+      <div id="guessArea" style="display:none;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin-bottom:6px;">
+          <p style="margin:0;font-weight:700;" id="guessPromptText">Qual número está escondido na peça selecionada?</p>
+          <button type="button" class="btn btn-accent" style="padding:6px 12px;font-size:0.83rem;" onclick="toggleIntervalInvestigator()">💡 Dica de Intervalo</button>
+        </div>
+        <div class="guess-pad" id="guessPad"></div>
+        <div id="intervalBox" class="interval-box" style="display:none;"></div>
+      </div>
+      <div id="continueArea" style="display:none;">
+        <button class="btn btn-secondary" onclick="endPlayerTurn()">✅ Encerrar Turno (Guardar Peça-Pista Oculta)</button>
+        <span style="display:block;font-size:0.85rem;color:#475569;margin-top:6px;">Ou clique em outra peça "?" do oponente para continuar arriscando!</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="text-align:center;color:#1e3a8a;">🧑‍🎓 Seu Código (Peças com ★ já foram reveladas ao oponente)</h3>
+      <div class="tiles-row" id="playerRow"></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Decifrando Códigos</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('rulesModal')">🔊 Ouvir</button>
+      </div>
+      <p><strong>Objetivo:</strong> Ser o último jogador a manter pelo menos uma peça do seu código secreta.</p>
+      <ol>
+        <li>Existem 24 peças: números de <strong>0 a 11</strong> em <strong>Preto</strong> e <strong>Branco</strong>. Cada jogador começa com 4 peças ordenadas da menor para a maior.</li>
+        <li>No início do seu turno, você compra 1 <strong>Peça-Pista</strong> do monte central.</li>
+        <li><strong>Grade de Dedução Estilo "Zebra":</strong> Use a matriz interativa para eliminar os números impossíveis (<strong>✗</strong>) e marcar seus candidatos (<strong>✓</strong>). Suas marcações sincronizam automaticamente com o teclado numérico de palpite!</li>
+        <li>Aponte para uma peça oculta do oponente e declare o número:
+          <ul>
+            <li><strong>Se acertar:</strong> O oponente revela a peça! Você pode continuar dando palpites OU encerrar sua jogada e inserir sua Peça-Pista <em>oculta</em> na sua sequência ordenada.</li>
+            <li><strong>Se errar:</strong> Você deve inserir sua Peça-Pista <em>revelada (aberta)</em> na posição correta da sua sequência e passa a vez!</li>
+          </ul>
+        </li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    let deck = [];
+    let playerTiles = [];
+    let cpuTiles = [];
+    let clueTile = null;
+    let selectedCpuIdx = null;
+    let canEndTurn = false;
+    let gameOver = false;
+    let showInterval = false;
+
+    // Estado da Grade de Dedução Estilo "Zebra"
+    let zebraVisible = true;
+    let parityFilter = 'all'; // 'all' | 'even' | 'odd'
+    let focusedNumCol = null;
+    let conflictRows = new Set();
+    let rewardedTileIds = new Set();
+    let zebraMedalEarned = false;
+    let guessStreak = 0;
+    let bestStreak = 0;
+
+    function sortTiles(arr) {
+      arr.sort((a, b) => a.val !== b.val ? a.val - b.val : (a.color === 'black' ? -1 : 1));
+    }
+
+    function tileOrderScore(val, color) {
+      return val * 2 + (color === 'black' ? 0 : 1);
+    }
+
+    function initGame() {
+      deck = [];
+      let uid = 1;
+      for (let v = 0; v <= 11; v++) {
+        deck.push({ id: uid++, val: v, color: 'black', revealed: false, marks: {} });
+        deck.push({ id: uid++, val: v, color: 'white', revealed: false, marks: {} });
+      }
+      deck.sort(() => (window.gameRand ? window.gameRand() : Math.random()) - 0.5);
+      if (window.pipaNewMatch) window.pipaNewMatch();
+      guessStreak = 0;
+      bestStreak = 0;
+      playerTiles = deck.splice(0, 4);
+      cpuTiles = deck.splice(0, 4);
+      sortTiles(playerTiles);
+      sortTiles(cpuTiles);
+      selectedCpuIdx = null;
+      canEndTurn = false;
+      gameOver = false;
+      showInterval = false;
+      parityFilter = 'all';
+      focusedNumCol = null;
+      conflictRows.clear();
+      rewardedTileIds.clear();
+      document.getElementById("btnParityFilter").textContent = "🔢 Paridade: Todos";
+      const zFb = document.getElementById("zebraFeedback");
+      if (zFb) zFb.classList.remove("open");
+      drawPlayerClue();
+    }
+
+    function drawPlayerClue() {
+      if (deck.length > 0) {
+        clueTile = deck.pop();
+        document.getElementById("clueDisplay").innerHTML =
+          `Sua Peça-Pista sorteada: <span class="badge ${clueTile.color==='black'?'badge-6':'badge-both'}">${clueTile.color==='black'?'PRETA':'BRANCA'} • Nº ${clueTile.val}</span>`;
+      } else {
+        clueTile = null;
+        document.getElementById("clueDisplay").textContent = "Monte central vazio! Faça seus palpites.";
+      }
+      document.getElementById("continueArea").style.display = "none";
+      document.getElementById("guessArea").style.display = "none";
+      render();
+      setStatus("Sua vez! Use a Grade Zebra ou clique em uma peça '?' do oponente para deduzir o número.");
+    }
+
+    function analyzeCpuTarget(idx) {
+      const target = cpuTiles[idx];
+      let minScore = 0;
+      let maxScore = 23;
+      let leftDesc = "Início (0 Preta)";
+      let rightDesc = "Fim (11 Branca)";
+
+      for (let i = idx - 1; i >= 0; i--) {
+        const dist = idx - i;
+        if (cpuTiles[i].revealed) {
+          minScore = Math.max(minScore, tileOrderScore(cpuTiles[i].val, cpuTiles[i].color) + dist);
+          leftDesc = `${cpuTiles[i].val} ${cpuTiles[i].color === 'black' ? 'Preta' : 'Branca'} (pos. ${i+1})`;
+          break;
+        }
+      }
+      for (let i = idx + 1; i < cpuTiles.length; i++) {
+        const dist = i - idx;
+        if (cpuTiles[i].revealed) {
+          maxScore = Math.min(maxScore, tileOrderScore(cpuTiles[i].val, cpuTiles[i].color) - dist);
+          rightDesc = `${cpuTiles[i].val} ${cpuTiles[i].color === 'black' ? 'Preta' : 'Branca'} (pos. ${i+1})`;
+          break;
+        }
+      }
+
+      const knownSameColor = new Set();
+      playerTiles.forEach(t => { if (t.color === target.color) knownSameColor.add(t.val); });
+      if (clueTile && clueTile.color === target.color) knownSameColor.add(clueTile.val);
+      cpuTiles.forEach(t => { if (t.revealed && t.color === target.color) knownSameColor.add(t.val); });
+
+      const candidates = [];
+      for (let n = 0; n <= 11; n++) {
+        const sc = tileOrderScore(n, target.color);
+        if (sc >= minScore && sc <= maxScore && !knownSameColor.has(n)) {
+          candidates.push(n);
+        }
+      }
+      return { candidates, leftDesc, rightDesc, knownSameColor: [...knownSameColor].sort((a,b)=>a-b) };
+    }
+
+    function getZebraRowSummary(idx) {
+      const tile = cpuTiles[idx];
+      if (tile.revealed) {
+        return { remaining: [tile.val], yesList: [tile.val], noCount: 11 };
+      }
+      const remaining = [];
+      const yesList = [];
+      let noCount = 0;
+      for (let n = 0; n <= 11; n++) {
+        const st = tile.marks[n];
+        if (st === 'no') {
+          noCount++;
+        } else {
+          remaining.push(n);
+          if (st === 'yes') yesList.push(n);
+        }
+      }
+      return { remaining, yesList, noCount };
+    }
+
+    /* =========================================================
+       CONTROLES DA GRADE DE DEDUÇÃO ESTILO "ZEBRA"
+       ========================================================= */
+    function toggleZebraVisibility() {
+      zebraVisible = !zebraVisible;
+      document.getElementById("zebraBodyWrap").style.display = zebraVisible ? "block" : "none";
+      document.getElementById("btnToggleZebra").textContent = zebraVisible ? "🙈 Ocultar Grade" : "👁️ Mostrar Grade Zebra";
+    }
+
+    function cycleZebraCell(rowIdx, num) {
+      if (gameOver) return;
+      const tile = cpuTiles[rowIdx];
+      if (!tile || tile.revealed) return;
+      if (window.playSfx) window.playSfx('click');
+      conflictRows.delete(rowIdx);
+
+      const cur = tile.marks[num];
+      if (!cur) tile.marks[num] = 'no';
+      else if (cur === 'no') tile.marks[num] = 'yes';
+      else delete tile.marks[num];
+
+      // Seleciona automaticamente a peça correspondente para facilitar o palpite
+      if (selectedCpuIdx !== rowIdx) {
+        selectedCpuIdx = rowIdx;
+        document.getElementById("guessArea").style.display = "block";
+      }
+      render();
+      renderGuessPad();
+    }
+
+    function applySeenElimination() {
+      if (gameOver) return;
+      if (window.playSfx) window.playSfx('click');
+      conflictRows.clear();
+      let markedCount = 0;
+
+      cpuTiles.forEach((tile, idx) => {
+        if (tile.revealed) return;
+        const analysis = analyzeCpuTarget(idx);
+        analysis.knownSameColor.forEach(n => {
+          if (tile.marks[n] !== 'no') {
+            tile.marks[n] = 'no';
+            markedCount++;
+          }
+        });
+      });
+
+      render();
+      renderGuessPad();
+      showZebraFeedback(
+        markedCount > 0
+          ? `🃏 Eliminação por Conjunto Complementar: ${markedCount} célula(s) riscada(s) (✗) com base nas peças já visíveis na sua mão, na Peça-Pista e na mesa!`
+          : `🃏 Todas as peças da mesma cor já visíveis na mesa já estavam riscadas (✗) na sua grade.`
+      );
+    }
+
+    function applyOrderElimination() {
+      if (gameOver) return;
+      if (window.playSfx) window.playSfx('click');
+      conflictRows.clear();
+      let markedCount = 0;
+
+      cpuTiles.forEach((tile, idx) => {
+        if (tile.revealed) return;
+        const analysis = analyzeCpuTarget(idx);
+        const validSet = new Set(analysis.candidates);
+        // Risca tudo que viola os limites esquerdo e direito das peças já reveladas
+        let minScore = 0, maxScore = 23;
+        for (let i = idx - 1; i >= 0; i--) {
+          if (cpuTiles[i].revealed) {
+            minScore = Math.max(minScore, tileOrderScore(cpuTiles[i].val, cpuTiles[i].color) + (idx - i));
+            break;
+          }
+        }
+        for (let i = idx + 1; i < cpuTiles.length; i++) {
+          if (cpuTiles[i].revealed) {
+            maxScore = Math.min(maxScore, tileOrderScore(cpuTiles[i].val, cpuTiles[i].color) - (i - idx));
+            break;
+          }
+        }
+        for (let n = 0; n <= 11; n++) {
+          const sc = tileOrderScore(n, tile.color);
+          if ((sc < minScore || sc > maxScore) && tile.marks[n] !== 'no') {
+            tile.marks[n] = 'no';
+            markedCount++;
+          }
+        }
+      });
+
+      render();
+      renderGuessPad();
+      showZebraFeedback(
+        markedCount > 0
+          ? `📏 Transitividade de Desigualdades (< / >): ${markedCount} número(s) fora dos intervalos das peças reveladas foram eliminados (✗)!`
+          : `📏 Nenhum número adicional fora de intervalo encontrado (revele mais peças ou risque manualmente usando as posições relativas!).`
+      );
+    }
+
+    function cycleParityFilter() {
+      if (window.playSfx) window.playSfx('click');
+      if (parityFilter === 'all') {
+        parityFilter = 'even';
+        document.getElementById("btnParityFilter").textContent = "🔢 Paridade: Só Pares";
+      } else if (parityFilter === 'even') {
+        parityFilter = 'odd';
+        document.getElementById("btnParityFilter").textContent = "🔢 Paridade: Só Ímpares";
+      } else {
+        parityFilter = 'all';
+        document.getElementById("btnParityFilter").textContent = "🔢 Paridade: Todos";
+      }
+      renderZebraTable();
+    }
+
+    function clearZebraMarks() {
+      if (window.playSfx) window.playSfx('click');
+      conflictRows.clear();
+      cpuTiles.forEach(t => { if (!t.revealed) t.marks = {}; });
+      render();
+      renderGuessPad();
+      showZebraFeedback("🧹 Grade de Dedução limpa para todas as peças ocultas.");
+    }
+
+    function validateZebraDeduction() {
+      if (gameOver) return;
+      conflictRows.clear();
+      const errors = [];
+      let solvedCandidates = [];
+      const guessedRows = [];
+
+      cpuTiles.forEach((tile, idx) => {
+        if (tile.revealed) return;
+        const analysis = analyzeCpuTarget(idx);
+        const trueValidSet = new Set(analysis.candidates);
+        const summary = getZebraRowSummary(idx);
+        const colorLabel = tile.color === 'black' ? 'Preta' : 'Branca';
+
+        // 1. Verifica se o aluno riscou (✗) algum número que ainda é logicamente válido (ou o número real)
+        for (let n = 0; n <= 11; n++) {
+          if (tile.marks[n] === 'no' && trueValidSet.has(n)) {
+            conflictRows.add(idx);
+            errors.push(`Na <strong>Peça ${idx+1} (${colorLabel})</strong>, você riscou (✗) o número <strong>${n}</strong>, mas ele ainda é possível pelo intervalo (${analysis.leftDesc} até ${analysis.rightDesc}) e ainda não saiu na mesa!`);
+            break;
+          }
+          if (tile.marks[n] === 'yes' && !trueValidSet.has(n)) {
+            conflictRows.add(idx);
+            errors.push(`Na <strong>Peça ${idx+1} (${colorLabel})</strong>, você marcou (✓) no <strong>${n}</strong>, mas esse número já está eliminado pela ordem crescente ou já apareceu na mesa.`);
+            break;
+          }
+        }
+
+        // 2. Verifica se o aluno isolou um único candidato (seja deixando apenas 1 sem ✗, ou marcando apenas 1 com ✓)
+        const deducedNum = summary.yesList.length === 1
+          ? summary.yesList[0]
+          : (summary.remaining.length === 1 ? summary.remaining[0] : null);
+
+        // Só vale como dedução se a lógica OBRIGA aquele número (não revela se um chute está certo).
+        if (deducedNum !== null && !conflictRows.has(idx)) {
+          if (analysis.candidates.length === 1 && analysis.candidates[0] === deducedNum) {
+            solvedCandidates.push({ idx, tile, num: deducedNum, fullyForced: true });
+          } else {
+            guessedRows.push({ idx, tile, num: deducedNum, left: analysis.candidates.length });
+          }
+        }
+      });
+
+      renderZebraTable();
+
+      if (errors.length > 0) {
+        if (window.playSfx) window.playSfx('error');
+        showZebraFeedback(`⚠️ <strong>Contradição Lógica Detectada:</strong> ${errors[0]}`);
+        return;
+      }
+
+      if (solvedCandidates.length > 0) {
+        const pick = solvedCandidates[0];
+        let bonusTxt = "";
+        if (!rewardedTileIds.has(pick.tile.id)) {
+          rewardedTileIds.add(pick.tile.id);
+          if (window.addLogicPoints) window.addLogicPoints(2, 'Dedução na Grade Zebra');
+          bonusTxt = " (+2 🧠 Pontos de Lógica!)";
+        }
+        if (!zebraMedalEarned) {
+          zebraMedalEarned = true;
+          const badge = document.getElementById("zebraMedalBadge");
+          badge.classList.add("earned");
+          badge.textContent = "🕵️ Mestre da Grade Zebra!";
+        }
+        if (window.playSfx) window.playSfx('bonus');
+        if (window.logSkill) window.logSkill('Dedução por eliminação', true);
+        if (window.pipaMarkMathGoal) window.pipaMarkMathGoal('deduziu uma peça sem chutar');
+        showZebraFeedback(`
+          ✅ <strong>Dedução Perfeita!${bonusTxt}</strong> Você isolou o número <strong>${pick.num}</strong> na <strong>Peça ${pick.idx+1} (${pick.tile.color === 'black' ? 'Preta' : 'Branca'})</strong> sem nenhuma contradição!
+          <button type="button" class="z-tool-btn primary" style="margin-left:8px;" onclick="selectCpuTile(${pick.idx}); makeGuess(${pick.num});">⚡ Confirmar Palpite ${pick.num} Agora</button>
+        `);
+      } else if (guessedRows.length > 0) {
+        const g = guessedRows[0];
+        if (window.playSfx) window.playSfx('click');
+        if (window.logSkill) window.logSkill('Dedução por eliminação', false, 'Isolou um número sem a lógica obrigar');
+        showZebraFeedback(`🤔 Na <strong>Peça ${g.idx + 1}</strong> você deixou só o <strong>${g.num}</strong>, mas a lógica ainda permite <strong>${g.left}</strong> números. Isso é um palpite, não uma dedução: qual pista elimina os outros?`);
+      } else {
+        if (window.playSfx) window.playSfx('click');
+        showZebraFeedback(`✅ <strong>Raciocínio 100% Consistente!</strong> Nenhuma contradição encontrada até agora. Continue eliminando impossíveis (✗) até restar apenas 1 candidato em alguma linha para ganhar +2 🧠 Pontos de Lógica!`);
+      }
+    }
+
+    function showZebraFeedback(html) {
+      const box = document.getElementById("zebraFeedback");
+      box.innerHTML = html;
+      box.classList.add("open");
+    }
+
+    function renderZebraTable() {
+      const table = document.getElementById("zebraTable");
+      if (!table) return;
+
+      let thead = '<thead><tr><th style="text-align:left;padding-left:10px;">Peça do Oponente</th>';
+      for (let n = 0; n <= 11; n++) {
+        const isEven = n % 2 === 0;
+        const dim = (parityFilter === 'even' && !isEven) || (parityFilter === 'odd' && isEven);
+        const focused = focusedNumCol === n;
+        thead += `
+          <th class="col-num ${dim ? 'col-parity-dim' : ''} ${focused ? 'col-focused' : ''}"
+              onclick="focusedNumCol = (focusedNumCol === ${n} ? null : ${n}); renderZebraTable();"
+              title="Clique para destacar a coluna ${n}">
+            ${n}
+            <span class="parity-tag">${isEven ? 'PAR' : 'ÍMP'}</span>
+          </th>`;
+      }
+      thead += '</tr></thead>';
+
+      let tbody = '<tbody>';
+      cpuTiles.forEach((tile, idx) => {
+        const isSel = selectedCpuIdx === idx;
+        const isConflict = conflictRows.has(idx);
+        const summary = getZebraRowSummary(idx);
+        const colorTxt = tile.color === 'black' ? 'PRETA' : 'BRANCA';
+        const rowCls = [
+          'zebra-row',
+          isSel ? 'selected-row' : '',
+          isConflict ? 'conflict-row' : '',
+          tile.revealed ? 'revealed-row' : ''
+        ].filter(Boolean).join(' ');
+
+        const candBadge = tile.revealed
+          ? `<span class="z-cand-count narrowed">★ ${tile.val}</span>`
+          : `<span class="z-cand-count ${summary.remaining.length <= 2 ? 'narrowed' : ''}">${summary.remaining.length} cand.</span>`;
+
+        tbody += `<tr class="${rowCls}">`;
+        tbody += `
+          <td class="zebra-row-label" onclick="selectCpuTile(${idx})" title="Clique para selecionar esta peça para palpite">
+            <span class="z-chip ${tile.color}">#${idx+1} ${colorTxt}</span>${candBadge}
+          </td>`;
+
+        for (let n = 0; n <= 11; n++) {
+          const isEven = n % 2 === 0;
+          const dim = (parityFilter === 'even' && !isEven) || (parityFilter === 'odd' && isEven);
+          const focused = focusedNumCol === n;
+          const extraColCls = `${dim ? 'col-parity-dim' : ''} ${focused ? 'col-focused' : ''}`;
+
+          if (tile.revealed) {
+            if (tile.val === n) {
+              tbody += `<td class="z-cell z-locked z-solved-star ${extraColCls}">★</td>`;
+            } else {
+              tbody += `<td class="z-cell z-locked state-blank ${extraColCls}">·</td>`;
+            }
+          } else {
+            const st = tile.marks[n];
+            const stCls = st === 'no' ? 'state-no' : st === 'yes' ? 'state-yes' : 'state-blank';
+            const sym = st === 'no' ? '✗' : st === 'yes' ? '✓' : '·';
+            tbody += `<td class="z-cell ${stCls} ${extraColCls}" onclick="cycleZebraCell(${idx}, ${n})" title="Peça #${idx+1} (${colorTxt}) = ${n}? Clique para alternar ✗ / ✓">${sym}</td>`;
+          }
+        }
+        tbody += '</tr>';
+      });
+      tbody += '</tbody>';
+
+      table.innerHTML = thead + tbody;
+    }
+
+    function toggleIntervalInvestigator() {
+      if (window.playSfx) window.playSfx('click');
+      showInterval = !showInterval;
+      renderGuessPad();
+    }
+
+    function selectCpuTile(idx) {
+      if (gameOver || cpuTiles[idx].revealed) return;
+      if (window.playSfx) window.playSfx('click');
+      selectedCpuIdx = idx;
+      render();
+      renderGuessPad();
+      document.getElementById("guessArea").style.display = "block";
+      const colorName = cpuTiles[idx].color === 'black' ? 'Preta' : 'Branca';
+      document.getElementById("guessPromptText").textContent = `Qual número está escondido na Peça #${idx+1} (${colorName})?`;
+      setStatus(`Palpitando na ${idx+1}ª peça do oponente (${colorName})...`);
+    }
+
+    function renderGuessPad() {
+      if (selectedCpuIdx === null) return;
+      const tile = cpuTiles[selectedCpuIdx];
+      const analysis = analyzeCpuTarget(selectedCpuIdx);
+      const pad = document.getElementById("guessPad");
+      pad.innerHTML = "";
+      for (let n = 0; n <= 11; n++) {
+        const b = document.createElement("button");
+        const isCand = analysis.candidates.includes(n);
+        const zMark = tile.marks[n];
+
+        let cls = "num-btn";
+        if (zMark === 'no') {
+          cls += " eliminated";
+        } else if (zMark === 'yes') {
+          cls += " candidate";
+        } else if (showInterval) {
+          cls += isCand ? " candidate" : " eliminated";
+        }
+
+        b.className = cls;
+        b.textContent = n;
+        b.onclick = () => makeGuess(n);
+        pad.appendChild(b);
+      }
+      const box = document.getElementById("intervalBox");
+      if (showInterval) {
+        box.style.display = "block";
+        const colorName = tile.color === 'black' ? 'Preta' : 'Branca';
+        box.innerHTML = `
+          <strong>🔎 Investigador de Intervalos (${selectedCpuIdx+1}ª peça • ${colorName}):</strong><br>
+          • Limite esquerdo: <strong>${analysis.leftDesc}</strong> | Limite direito: <strong>${analysis.rightDesc}</strong><br>
+          • Peças ${colorName}s já vistas na sua mão/mesa: <strong>${analysis.knownSameColor.length ? analysis.knownSameColor.join(', ') : 'nenhuma'}</strong><br>
+          • Candidatos válidos (${analysis.candidates.length}): <strong>${analysis.candidates.join(', ')}</strong>
+        `;
+      } else {
+        box.style.display = "none";
+      }
+    }
+
+    function makeGuess(num) {
+      if (selectedCpuIdx === null || gameOver) return;
+      const target = cpuTiles[selectedCpuIdx];
+      const candCount = analyzeCpuTarget(selectedCpuIdx).candidates.length;
+      document.getElementById("guessArea").style.display = "none";
+      if (window.pipaMoveMade) window.pipaMoveMade();
+
+      if (target.val === num) {
+        if (window.playSfx) window.playSfx('success');
+        guessStreak++;
+        bestStreak = Math.max(bestStreak, guessStreak);
+        let luckNote = '';
+        if (candCount === 1) {
+          if (window.addLogicPoints) window.addLogicPoints(1, 'Acerto por dedução (sem chute)');
+          if (window.logSkill) window.logSkill('Palpite com certeza lógica', true);
+          luckNote = ' 🧠 Sem chute: só havia 1 número possível (+1).';
+        } else if (candCount >= 3) {
+          if (window.logSkill) window.logSkill('Palpite com certeza lógica', false, 'Arriscou com 3 ou mais candidatos');
+          luckNote = ` (Havia ${candCount} números possíveis: foi sorte. Use a Grade Zebra para reduzir antes.)`;
+        }
+        target.revealed = true;
+        conflictRows.delete(selectedCpuIdx);
+        selectedCpuIdx = null;
+        render();
+        if (cpuTiles.every(t => t.revealed)) {
+          gameOver = true;
+          setStatus("🏆 Você decifrou todo o código da IA!");
+          if (window.pipaEndMatch) window.pipaEndMatch({
+            result: 'win',
+            detail: `Peças suas ainda secretas: <strong>${playerTiles.filter(t => !t.revealed).length}</strong>`,
+            best: bestStreak >= 2 ? `${bestStreak} acertos seguidos num só turno.` : '',
+            rematch: initGame
+          });
+          return;
+        }
+        canEndTurn = true;
+        document.getElementById("continueArea").style.display = "block";
+        setStatus(`✅ Acertou! A peça era ${num}.${luckNote} Encerre o turno para esconder sua Peça-Pista ou arrisque outro palpite.`);
+      } else {
+        if (window.playSfx) window.playSfx('error');
+        guessStreak = 0;
+        // Marca automaticamente o número errado como ✗ na Grade Zebra para ajudar o aluno!
+        target.marks[num] = 'no';
+        selectedCpuIdx = null;
+        canEndTurn = false;
+        document.getElementById("continueArea").style.display = "none";
+        if (clueTile) {
+          clueTile.revealed = true;
+          playerTiles.push(clueTile);
+          sortTiles(playerTiles);
+          clueTile = null;
+        }
+        render();
+        setStatus(`❌ Errou! Não era ${num} (já marcado como ✗ na Grade Zebra). Sua Peça-Pista entrou aberta. Vez da IA...`);
+        setTimeout(cpuTurn, 1300);
+      }
+    }
+
+    function endPlayerTurn() {
+      if (!canEndTurn || gameOver) return;
+      guessStreak = 0;
+      if (window.playSfx) window.playSfx('click');
+      if (clueTile) {
+        clueTile.revealed = false;
+        playerTiles.push(clueTile);
+        sortTiles(playerTiles);
+        clueTile = null;
+      }
+      canEndTurn = false;
+      document.getElementById("continueArea").style.display = "none";
+      render();
+      setStatus("Peça-Pista guardada em segredo! Vez da IA...");
+      setTimeout(cpuTurn, 1100);
+    }
+
+    function cpuTurn() {
+      if (gameOver) return;
+      const diff = window.getAiDifficulty ? window.getAiDifficulty() : 'estrategista';
+      const cpuClue = deck.length > 0 ? deck.pop() : null;
+      const hiddenIndices = playerTiles.map((t, i) => !t.revealed ? i : -1).filter(i => i !== -1);
+      if (hiddenIndices.length === 0) return;
+
+      const options = hiddenIndices.map(idx => {
+        const target = playerTiles[idx];
+        let minScore = 0, maxScore = 23;
+        for (let i = idx - 1; i >= 0; i--) {
+          if (playerTiles[i].revealed) {
+            minScore = Math.max(minScore, tileOrderScore(playerTiles[i].val, playerTiles[i].color) + (idx - i));
+            break;
+          }
+        }
+        for (let i = idx + 1; i < playerTiles.length; i++) {
+          if (playerTiles[i].revealed) {
+            maxScore = Math.min(maxScore, tileOrderScore(playerTiles[i].val, playerTiles[i].color) - (i - idx));
+            break;
+          }
+        }
+        const known = new Set();
+        cpuTiles.forEach(t => { if (t.color === target.color) known.add(t.val); });
+        if (cpuClue && cpuClue.color === target.color) known.add(cpuClue.val);
+        playerTiles.forEach(t => { if (t.revealed && t.color === target.color) known.add(t.val); });
+
+        const cands = [];
+        for (let v = 0; v <= 11; v++) {
+          const sc = tileOrderScore(v, target.color);
+          if (diff === 'aprendiz') {
+            if (sc >= minScore && sc <= maxScore) cands.push(v);
+          } else {
+            if (sc >= minScore && sc <= maxScore && !known.has(v)) cands.push(v);
+          }
+        }
+        return { idx, cands: cands.length ? cands : [target.val] };
+      });
+
+      if (diff === 'mestre') {
+        options.sort((a, b) => a.cands.length - b.cands.length);
+      } else {
+        options.sort(() => (window.gameRand ? window.gameRand() : Math.random()) - 0.5);
+      }
+
+      const chosen = options[0];
+      const target = playerTiles[chosen.idx];
+      const guess = chosen.cands[Math.floor((window.gameRand ? window.gameRand() : Math.random()) * chosen.cands.length)];
+
+      if (guess === target.val) {
+        target.revealed = true;
+        if (cpuClue) {
+          cpuClue.revealed = false;
+          cpuTiles.push(cpuClue);
+          sortTiles(cpuTiles);
+        }
+        render();
+        if (playerTiles.every(t => t.revealed)) {
+          gameOver = true;
+          setStatus("🤖 A IA decifrou todas as suas peças!");
+          if (window.pipaEndMatch) window.pipaEndMatch({
+            result: 'loss',
+            detail: `Peças da IA que você revelou: <strong>${cpuTiles.filter(t => t.revealed).length}</strong> de ${cpuTiles.length}`,
+            best: bestStreak >= 2 ? `${bestStreak} acertos seguidos num só turno.` : '',
+            rematch: initGame
+          });
+          return;
+        }
+        setStatus(`🤖 A IA acertou sua ${chosen.idx+1}ª peça (nº ${guess}) e escondeu a pista dela!`);
+      } else {
+        if (cpuClue) {
+          cpuClue.revealed = true;
+          cpuTiles.push(cpuClue);
+          sortTiles(cpuTiles);
+        }
+        render();
+        setStatus(`🤖 A IA palpitou ${guess} na sua ${chosen.idx+1}ª peça e ERROU (revelando a pista dela)!`);
+      }
+      setTimeout(drawPlayerClue, 1500);
+    }
+
+    function render() {
+      const cpuRow = document.getElementById("cpuRow");
+      cpuRow.innerHTML = "";
+      cpuTiles.forEach((t, i) => {
+        const div = document.createElement("div");
+        div.className = `code-tile ${t.color} ${selectedCpuIdx === i ? 'selected' : ''}`;
+        div.innerHTML = `<span class="tile-pos-tag">#${i+1}</span>${t.revealed ? t.val : '?'}<small>${t.color === 'black' ? 'PRETA' : 'BRANCA'}</small>`;
+        if (!t.revealed) div.onclick = () => selectCpuTile(i);
+        cpuRow.appendChild(div);
+      });
+
+      const pRow = document.getElementById("playerRow");
+      pRow.innerHTML = "";
+      playerTiles.forEach((t, i) => {
+        const div = document.createElement("div");
+        div.className = `code-tile ${t.color}`;
+        div.innerHTML = `<span class="tile-pos-tag">#${i+1}</span>${t.val}${t.revealed ? '★' : ''}<small>${t.revealed ? 'ABERTA' : 'OCULTA'}</small>`;
+        pRow.appendChild(div);
+      });
+
+      renderZebraTable();
+    }
+
+    function setStatus(txt) { document.getElementById("statusBanner").textContent = txt; }
+    initGame();
+  </script>
+</body>
+</html>

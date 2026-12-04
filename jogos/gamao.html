@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gamão — Laboratório PIPA (6º Ano)</title>
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .bg-board {
+      background: #78350f;
+      border: 6px solid #451a03;
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 48px 1fr;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .half-board {
+      background: #fef3c7;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 260px;
+    }
+    .row-points {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      height: 162px;
+    }
+    .point {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 2px;
+      cursor: pointer;
+      border-right: 1px solid rgba(120,53,15,0.18);
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+    .row-points.bottom .point { flex-direction: column-reverse; }
+    .point::before {
+      content: "";
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      height: 82%;
+      z-index: 0;
+      clip-path: polygon(50% 100%, 0 0, 100% 0);
+    }
+    .row-points.bottom .point::before {
+      bottom: 0;
+      clip-path: polygon(50% 0, 0 100%, 100% 100%);
+    }
+    .point.dark::before { background: #b45309; opacity: 0.35; }
+    .point.light::before { background: #d97706; opacity: 0.16; }
+    .point.selected { outline: 3px solid #2563eb; background: rgba(37,99,235,0.15); }
+    .point.target { outline: 3px solid #16a34a; background: rgba(22,163,74,0.22); }
+
+    /* Destaque visual de Muro Matemático (Prime) no tabuleiro */
+    .point.prime-w {
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.24), rgba(250, 204, 21, 0.22));
+      box-shadow: inset 0 0 0 2px #0284c7;
+    }
+    .point.prime-b {
+      background: linear-gradient(180deg, rgba(124, 58, 237, 0.24), rgba(244, 63, 94, 0.2));
+      box-shadow: inset 0 0 0 2px #7c3aed;
+    }
+    .prime-tag {
+      font-size: 0.56rem;
+      font-weight: 900;
+      padding: 1px 4px;
+      border-radius: 4px;
+      z-index: 3;
+      letter-spacing: 0.2px;
+      margin-bottom: 1px;
+    }
+    .prime-tag.w { background: #0284c7; color: #fff; }
+    .prime-tag.b { background: #6d28d9; color: #fff; }
+
+    .point-num {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #78350f;
+      z-index: 1;
+    }
+    .blot-flag {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #fef08a;
+      color: #854d0e;
+      border: 1px solid #ca8a04;
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 4px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .checker {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      z-index: 2;
+      margin: -2px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    .checker.w { background: #f8fafc; color: #0f172a; border: 2px solid #334155; }
+    .checker.b { background: #4c1d95; color: #fff; border: 2px solid #c4b5fd; }
+    .center-bar {
+      background: #451a03;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-around;
+      color: #fef3c7;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 8px 2px;
+      text-align: center;
+    }
+    .dice-box {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .die-used {
+      opacity: 0.32;
+      transform: scale(0.9);
+      filter: grayscale(0.8);
+    }
+    .hud-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .hud-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+    }
+
+    /* =========================================================
+       PAINEL MURO MATEMÁTICO (PRIME) & BLOQUEIO COMBINATÓRIO
+       ========================================================= */
+    .prime-panel {
+      margin-top: 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      border: 2px solid #38bdf8;
+      padding: 14px 16px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.2);
+    }
+    .prime-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .prime-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #7dd3fc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .prime-medals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .prime-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 800;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(148,163,184,0.4);
+      color: #cbd5e1;
+      transition: 0.25s;
+    }
+    .prime-badge.earned {
+      background: linear-gradient(135deg, #fef08a, #f59e0b);
+      color: #451a03;
+      border-color: #fde047;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+    }
+    .prime-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .prime-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .die-lock-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .die-chip {
+      min-width: 44px;
+      padding: 5px 7px;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.8rem;
+      border: 1.5px solid transparent;
+    }
+    .die-chip.blocked {
+      background: rgba(220, 38, 38, 0.24);
+      border-color: #f87171;
+      color: #fecaca;
+    }
+    .die-chip.free {
+      background: rgba(22, 163, 74, 0.24);
+      border-color: #4ade80;
+      color: #bbf7d0;
+    }
+    .prime-quiz-bar {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #475569;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .prime-btn {
+      background: #d97706;
+      color: #fff;
+      border: 1.5px solid #fbbf24;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .prime-btn:hover { background: #b45309; }
+    .prime-quiz-box {
+      margin-top: 10px;
+      background: #1e293b;
+      border: 1.5px solid #fbbf24;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: none;
+      font-size: 0.85rem;
+    }
+    .prime-quiz-box.open { display: block; }
+    .prime-quiz-box input {
+      width: 72px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 2px solid #38bdf8;
+      background: #0f172a;
+      color: #fff;
+      font-weight: 800;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🎲 Gamão (Mind Lab Digital)</h1>
+        <span>6º Ano • Espaço Amostral, Múltiplos (Duplos 4×), Divisores de 24 e Muros (Primes)</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="initBoard()">↻ Reiniciar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box">
+      <strong>Conceitos Matemáticos (Pips, Divisores de 24 & Muro Matemático):</strong> O tabuleiro tem <strong>24 casas</strong> divididas em 4 quadrantes de 6 casas (divisores de 24). Ao fechar <strong>3 ou mais casas consecutivas</strong> com 2 ou mais peças, você ergue um <strong>🧱 Muro Matemático (Prime)</strong> que bloqueia valores específicos dos dados (1 a 6) do adversário!
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como Jogar — Gamão</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> Levar suas <strong>15 peças Brancas (⚪)</strong> para o seu quadrante final (casas 1 a 6) e retirá-las todas do tabuleiro antes da IA (🟣).</li>
+        <li><strong>Passo 1 (Rolar Dados):</strong> Clique em <em>Rolar 2 Dados</em>. Se tirar números iguais (duplo), você ganha <strong>4 movimentos</strong> daquele valor!</li>
+        <li><strong>Passo 2 (Selecionar e Mover):</strong> Clique em uma casa com suas peças (ou na Barra Central se tiver peça capturada) e depois clique na casa de destino destacada em <strong>verde</strong>.</li>
+        <li><strong>Passo 3 (Ergendo um Muro Matemático — Prime):</strong> Alinhe <strong>3 ou mais casas seguidas</strong> com 2+ peças cada para criar uma barreira visual. Observe no painel <em>Muro Matemático</em> quais faces de dado (1 a 6) ficaram bloqueadas para a IA!</li>
+      </ol>
+    </div>
+
+    <div class="status-wrap">
+      <div class="status-banner" id="statusBanner">Sua vez (Peças Brancas ⚪): Clique em "Rolar 2 Dados"!</div>
+      <button type="button" class="btn-speak-status" onclick="speakElement('statusBanner')" title="Ouvir mensagem atual">🔊 Ouvir</button>
+    </div>
+
+    <div class="panel" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+      <div>
+        <strong>⚪ Você (Brancas):</strong> <span id="offW">0</span>/<span class="totalPieces">15</span> retiradas &nbsp;|&nbsp;
+        <strong>🟣 IA (Roxas):</strong> <span id="offB">0</span>/<span class="totalPieces">15</span> retiradas
+      </div>
+      <div class="dice-box">
+        <button class="btn btn-primary" id="btnRoll" onclick="rollDice()">🎲 Rolar 2 Dados</button>
+        <div id="diceArea" style="display:flex;gap:8px;align-items:center;"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="bg-board">
+        <div class="half-board">
+          <div class="row-points top" id="quadTopLeft"></div>
+          <div class="row-points bottom" id="quadBotLeft"></div>
+        </div>
+        <div class="center-bar">
+          <div>BARRA<br>🟣 IA<br><span id="barB" style="font-size:1.1rem;">0</span></div>
+          <button class="btn btn-secondary" id="btnBearOff" style="padding:6px 8px;font-size:0.75rem;display:none;" onclick="bearOffSelected()">🏁 Retirar Peça</button>
+          <div>BARRA<br>⚪ Você<br><span id="barW" style="font-size:1.1rem;">0</span></div>
+        </div>
+        <div class="half-board">
+          <div class="row-points top" id="quadTopRight"></div>
+          <div class="row-points bottom" id="quadBotRight"></div>
+        </div>
+      </div>
+
+      <!-- PAINEL MURO MATEMÁTICO (PRIME) -->
+      <section class="prime-panel" id="primePanel" aria-label="Painel do Muro Matemático">
+        <div class="prime-header">
+          <div class="prime-title">
+            <span>🧱 Muro Matemático (Prime) — Bloqueio Combinatório</span>
+          </div>
+          <div class="prime-medals">
+            <span class="prime-badge" id="badgePrimeBuilder" title="Alinhe 3 ou mais casas consecutivas com 2+ peças cada!">🧱 Arquiteto de Primes (Bloqueada)</span>
+            <span class="prime-badge" id="badgePrimeCalc" title="Calcule quantos dos 36 pares de dados ficam totalmente travados pelo seu muro!">🔒 Mestre do Bloqueio (Bloqueada)</span>
+          </div>
+        </div>
+
+        <div class="prime-grid" id="primeGrid"></div>
+
+        <div class="prime-quiz-bar">
+          <span style="font-size:0.78rem;color:#cbd5e1;">
+            <strong>Regra do Muro:</strong> Com <strong>6 casas consecutivas</strong> fechadas, todos os dados de 1 a 6 são bloqueados (<strong>36/36 = 100%</strong>)!
+          </span>
+          <button type="button" class="prime-btn" id="btnPrimeQuiz" onclick="togglePrimeQuiz()">🎯 Desafio: Calcular Bloqueio (/36) (+2 🧠)</button>
+        </div>
+
+        <div class="prime-quiz-box" id="primeQuizBox">
+          <div id="primeQuizPrompt" style="font-weight:700;color:#fde047;margin-bottom:8px;"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <span>Pares de 2 dados totalmente bloqueados:</span>
+            <input type="number" id="primeQuizInput" min="0" max="36" placeholder="?" />
+            <strong>/ 36</strong>
+            <button type="button" class="prime-btn" onclick="checkPrimeQuiz()">✅ Validar</button>
+            <span id="primeQuizFeedback" style="font-weight:700;"></span>
+          </div>
+        </div>
+      </section>
+
+      <div class="hud-stats">
+        <div class="hud-card" id="pipHud">
+          📏 <strong>Contador de Pips (Distância até o fim):</strong><br>
+          ⚪ Você: <strong>167 pips</strong> &nbsp;|&nbsp; 🟣 IA: <strong>167 pips</strong>
+        </div>
+        <div class="hud-card" id="blotHud">
+          ⚠️ <strong>Radar de Exposição (Blots solitários):</strong><br>
+          ⚪ Peças expostas: <strong>0</strong> &nbsp;|&nbsp; 🟣 Peças expostas: <strong>0</strong>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Gamão</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('rulesModal')">🔊 Ouvir</button>
+      </div>
+      <p><strong>Objetivo:</strong> Levar todas as suas <strong>15 peças Brancas (⚪)</strong> para o seu quadrante final (casas <strong>1 a 6</strong>, inferior direito) e retirá-las do tabuleiro antes da IA (🟣).</p>
+      <ol>
+        <li>Suas peças avançam das casas maiores para as menores (<strong>24 → 1</strong>). As peças da IA avançam no sentido oposto (<strong>1 → 24</strong>).</li>
+        <li><strong>Dados e Duplos:</strong> Role 2 dados e mova 1 peça para cada dado (ou a mesma peça duas vezes). Se tirar <strong>duplo</strong> (ex.: 4 e 4), você ganha <strong>4 movimentos</strong> de 4 casas!</li>
+        <li><strong>Muro Matemático (Prime):</strong> Ao alinhar <strong>3 ou mais casas consecutivas</strong> com 2+ peças cada, você cria um muro que bloqueia as faces dos dados correspondentes para o rival (ganhando <strong>+3 🧠 Pontos de Lógica</strong> na primeira construção!).</li>
+        <li><strong>Captura e Retirada:</strong> Se houver apenas <strong>1 peça adversária (Blot)</strong>, você a captura e ela vai para a <strong>Barra Central</strong>. Quando todas as suas 15 peças estiverem nas casas 1 a 6, retire-as do tabuleiro.</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    let pts = [];
+    let bar = { w: 0, b: 0 };
+    let off = { w: 0, b: 0 };
+    let rolledPair = [];
+    let diceMoves = [];
+    let turn = 'w';
+    let selectedPt = null;
+    let gameOver = false;
+
+    // Estado do Muro Matemático (Prime)
+    let primeBuilderMedalEarned = false;
+    let primeCalcMedalEarned = false;
+    let activePrimeQuizTarget = 0;
+    let activePrimeQuizK = 0;
+
+    function gcd(a, b) {
+      while (b !== 0) { const t = b; b = a % b; a = t; }
+      return a;
+    }
+
+    // Partida curta ("corrida de caravanas"): 8 peças cada, já na metade final do caminho (5 a 8 min).
+    let shortGame = localStorage.getItem('pipa6_gamao_short') === 'true';
+    let totalPieces = 15;
+    let capturesThisMatch = 0;
+
+    function setShortGame(on) {
+      shortGame = !!on;
+      localStorage.setItem('pipa6_gamao_short', String(shortGame));
+      initBoard();
+    }
+
+    function initBoard() {
+      pts = Array.from({length: 25}, () => ({ color: null, count: 0 }));
+      if (shortGame) {
+        totalPieces = 8;
+        pts[13] = { color: 'w', count: 2 };
+        pts[8]  = { color: 'w', count: 3 };
+        pts[6]  = { color: 'w', count: 3 };
+        pts[12] = { color: 'b', count: 2 };
+        pts[17] = { color: 'b', count: 3 };
+        pts[19] = { color: 'b', count: 3 };
+      } else {
+        totalPieces = 15;
+        pts[24] = { color: 'w', count: 2 };
+        pts[13] = { color: 'w', count: 5 };
+        pts[8]  = { color: 'w', count: 3 };
+        pts[6]  = { color: 'w', count: 5 };
+
+        pts[1]  = { color: 'b', count: 2 };
+        pts[12] = { color: 'b', count: 5 };
+        pts[17] = { color: 'b', count: 3 };
+        pts[19] = { color: 'b', count: 5 };
+      }
+      document.querySelectorAll('.totalPieces').forEach(el => { el.textContent = totalPieces; });
+      capturesThisMatch = 0;
+      if (window.pipaNewMatch) window.pipaNewMatch();
+
+      bar = { w: 0, b: 0 };
+      off = { w: 0, b: 0 };
+      rolledPair = [];
+      diceMoves = [];
+      turn = 'w';
+      selectedPt = null;
+      gameOver = false;
+      document.getElementById("btnRoll").disabled = false;
+      document.getElementById("diceArea").innerHTML = "";
+      document.getElementById("primeQuizBox").classList.remove("open");
+      render();
+      setStatus("Sua vez (Peças Brancas ⚪): Clique em 'Rolar 2 Dados'!");
+    }
+
+    /* =========================================================
+       ANÁLISE DO MURO MATEMÁTICO (PRIME) & BLOQUEIO DE DADOS
+       ========================================================= */
+    function findPrimes(color) {
+      const primes = [];
+      let run = [];
+      for (let i = 1; i <= 24; i++) {
+        if (pts[i].color === color && pts[i].count >= 2) {
+          run.push(i);
+        } else {
+          if (run.length >= 3) primes.push([...run]);
+          run = [];
+        }
+      }
+      if (run.length >= 3) primes.push([...run]);
+      return primes;
+    }
+
+    function analyzeBlockedDiceForRunner(wallColor) {
+      const runnerColor = wallColor === 'w' ? 'b' : 'w';
+      const walls = findPrimes(wallColor);
+
+      // Encontra a peça mais atrasada do corredor que esteja atrás de algum muro
+      let targetPos = null;
+      let targetLabel = "";
+
+      if (runnerColor === 'b') {
+        // IA avança 1 -> 24 (ou sai da Barra = posição virtual 0)
+        if (bar.b > 0) {
+          targetPos = 0;
+          targetLabel = "Barra Central (entrando nas casas 1–6)";
+        } else {
+          for (let i = 1; i <= 24; i++) {
+            if (pts[i].color === 'b' && pts[i].count > 0) {
+              // Verifica se existe alguma casa bloqueada por muro à frente (i+1 .. i+6)
+              const hits = [1,2,3,4,5,6].filter(d => i + d <= 24 && pts[i + d].color === 'w' && pts[i + d].count >= 2);
+              if (hits.length > 0) {
+                targetPos = i;
+                targetLabel = `Casa ${i} (${pts[i].count} peça${pts[i].count > 1 ? 's' : ''})`;
+                break;
+              }
+            }
+          }
+        }
+      } else {
+        // Jogador avança 24 -> 1 (ou sai da Barra = posição virtual 25)
+        if (bar.w > 0) {
+          targetPos = 25;
+          targetLabel = "Barra Central (entrando nas casas 24–19)";
+        } else {
+          for (let i = 24; i >= 1; i--) {
+            if (pts[i].color === 'w' && pts[i].count > 0) {
+              const hits = [1,2,3,4,5,6].filter(d => i - d >= 1 && pts[i - d].color === 'b' && pts[i - d].count >= 2);
+              if (hits.length > 0) {
+                targetPos = i;
+                targetLabel = `Casa ${i} (${pts[i].count} peça${pts[i].count > 1 ? 's' : ''})`;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      const diceDetails = [];
+      let blockedCount = 0;
+
+      if (targetPos !== null) {
+        for (let d = 1; d <= 6; d++) {
+          const dest = runnerColor === 'b' ? targetPos + d : targetPos - d;
+          let blocked = false;
+          if (dest >= 1 && dest <= 24 && pts[dest].color === wallColor && pts[dest].count >= 2) {
+            blocked = true;
+            blockedCount++;
+          }
+          diceDetails.push({ die: d, dest, blocked });
+        }
+      }
+
+      const doubleBlockedWays = blockedCount * blockedCount; // k × k em 36 pares (D1, D2)
+      const pct = Math.round((doubleBlockedWays / 36) * 100);
+      const div = doubleBlockedWays > 0 ? gcd(doubleBlockedWays, 36) : 1;
+      const simp = doubleBlockedWays > 0 ? `${doubleBlockedWays / div}/${36 / div}` : '0';
+
+      return {
+        walls,
+        targetPos,
+        targetLabel,
+        diceDetails,
+        blockedCount,
+        doubleBlockedWays,
+        pct,
+        simp
+      };
+    }
+
+    function renderPrimePanel() {
+      const grid = document.getElementById("primeGrid");
+      if (!grid) return;
+
+      const wAnalysis = analyzeBlockedDiceForRunner('w');
+      const bAnalysis = analyzeBlockedDiceForRunner('b');
+
+      // Verifica conquista da medalha 🧱 Arquiteto de Primes
+      if (wAnalysis.walls.length > 0 && !primeBuilderMedalEarned) {
+        primeBuilderMedalEarned = true;
+        const badge = document.getElementById("badgePrimeBuilder");
+        badge.classList.add("earned");
+        badge.textContent = "🧱 Arquiteto de Primes!";
+        if (window.addLogicPoints) window.addLogicPoints(3, 'Construção de Muro Matemático (Prime)');
+        if (window.playSfx) window.playSfx('bonus');
+      }
+
+      const buildCardHtml = (title, ownerIcon, analysis, wallAccent) => {
+        if (analysis.walls.length === 0) {
+          return `
+            <div class="prime-card">
+              <div style="font-weight:800;color:${wallAccent};margin-bottom:4px;">${ownerIcon} ${title}: Nenhum muro ativo</div>
+              <div style="color:#94a3b8;font-size:0.81rem;">
+                Feche <strong>3 ou mais casas consecutivas</strong> (com ≥ 2 peças em cada) para erguer um Muro Matemático e bloquear os dados do oponente!
+              </div>
+            </div>`;
+        }
+
+        const wallsDesc = analysis.walls
+          .map(w => `<strong>Casas ${w[0]}–${w[w.length - 1]}</strong> (${w.length} seguidas • ${w.length}/24 do tabuleiro)`)
+          .join(" e ");
+
+        let diceHtml = "";
+        if (analysis.targetPos !== null) {
+          diceHtml = `
+            <div style="margin-top:6px;font-size:0.8rem;color:#cbd5e1;">
+              Peça rival analisada: <strong>${analysis.targetLabel}</strong>
+            </div>
+            <div class="die-lock-strip">
+              ${analysis.diceDetails.map(item => `
+                <div class="die-chip ${item.blocked ? 'blocked' : 'free'}"
+                     title="Dado ${item.die} → Casa ${item.dest} (${item.blocked ? 'Bloqueada pelo Muro' : 'Livre'})">
+                  🎲 ${item.die}<br>
+                  <span style="font-size:0.65rem;">${item.blocked ? `🔒 ${item.dest}` : `✅ ${item.dest > 24 || item.dest < 1 ? 'Fim' : item.dest}`}</span>
+                </div>
+              `).join("")}
+            </div>
+            <div style="font-size:0.81rem;color:#fde047;">
+              🔒 Faces bloqueadas: <strong>${analysis.blockedCount}/6</strong> → Pares de 2 dados totalmente travados: <strong>${analysis.blockedCount} × ${analysis.blockedCount} = ${analysis.doubleBlockedWays}/36 (${analysis.simp} • ${analysis.pct}%)</strong>
+            </div>`;
+        } else {
+          diceHtml = `
+            <div style="margin-top:6px;font-size:0.8rem;color:#94a3b8;">
+              Nenhuma peça rival está imediatamente atrás deste muro no momento.
+            </div>`;
+        }
+
+        return `
+          <div class="prime-card">
+            <div style="font-weight:800;color:${wallAccent};margin-bottom:3px;">${ownerIcon} ${title}</div>
+            <div>${wallsDesc}</div>
+            ${diceHtml}
+          </div>`;
+      };
+
+      grid.innerHTML =
+        buildCardHtml("Seus Muros (Brancas ⚪)", "🛡️", wAnalysis, "#7dd3fc") +
+        buildCardHtml("Muros da IA (Roxas 🟣)", "⚔️", bAnalysis, "#c4b5fd");
+    }
+
+    function togglePrimeQuiz() {
+      const box = document.getElementById("primeQuizBox");
+      const opening = !box.classList.contains("open");
+      if (!opening) {
+        box.classList.remove("open");
+        return;
+      }
+      const wAnalysis = analyzeBlockedDiceForRunner('w');
+      const bAnalysis = analyzeBlockedDiceForRunner('b');
+      const ref = wAnalysis.blockedCount > 0 ? wAnalysis : (bAnalysis.blockedCount > 0 ? bAnalysis : null);
+
+      const promptEl = document.getElementById("primeQuizPrompt");
+      if (ref) {
+        activePrimeQuizK = ref.blockedCount;
+        activePrimeQuizTarget = ref.doubleBlockedWays;
+        promptEl.textContent = `🧠 Desafio Combinatório: O muro bloqueia ${ref.blockedCount} das 6 faces de um dado para a peça em ${ref.targetLabel}. Ao rolar 2 dados (6 × 6 = 36 pares), em quantos pares AMBOS os dados ficam bloqueados (${ref.blockedCount} × ${ref.blockedCount})?`;
+      } else {
+        // Caso hipotético didático quando ainda não há peça atrás do muro
+        activePrimeQuizK = 4;
+        activePrimeQuizTarget = 16;
+        promptEl.textContent = `🧠 Desafio Combinatório: Imagine um Muro Matemático de 4 casas consecutivas bloqueando as faces {1, 2, 3, 4} de uma peça. Em quantos dos 36 pares de 2 dados AMBOS os dados ficam bloqueados?`;
+      }
+      document.getElementById("primeQuizInput").value = "";
+      document.getElementById("primeQuizFeedback").textContent = "";
+      box.classList.add("open");
+    }
+
+    function checkPrimeQuiz() {
+      const raw = document.getElementById("primeQuizInput").value;
+      const val = Number(raw);
+      const fb = document.getElementById("primeQuizFeedback");
+      if (raw === "" || Number.isNaN(val)) {
+        fb.style.color = "#fde047";
+        fb.textContent = "Digite um valor de 0 a 36.";
+        return;
+      }
+      if (val === activePrimeQuizTarget) {
+        if (window.playSfx) window.playSfx('bonus');
+        let bonusMsg = "";
+        if (!primeCalcMedalEarned) {
+          primeCalcMedalEarned = true;
+          const badge = document.getElementById("badgePrimeCalc");
+          badge.classList.add("earned");
+          badge.textContent = "🔒 Mestre do Bloqueio!";
+          if (window.addLogicPoints) window.addLogicPoints(2, 'Análise Combinatória do Muro Matemático');
+          bonusMsg = " (+2 🧠 Pontos de Lógica!)";
+        }
+        fb.style.color = "#4ade80";
+        fb.textContent = `✅ Correto! ${activePrimeQuizK} × ${activePrimeQuizK} = ${activePrimeQuizTarget}/36 pares bloqueados${bonusMsg}`;
+      } else {
+        if (window.playSfx) window.playSfx('error');
+        fb.style.color = "#fca5a5";
+        fb.textContent = `❌ Não foi ${val}/36. Dica: se ${activePrimeQuizK} faces travam no 1º dado e ${activePrimeQuizK} travam no 2º dado, multiplique ${activePrimeQuizK} × ${activePrimeQuizK}.`;
+      }
+    }
+
+    function computeStats() {
+      let pipsW = bar.w * 25;
+      let pipsB = bar.b * 25;
+      let blotsW = 0, blotsB = 0;
+      for (let i = 1; i <= 24; i++) {
+        if (pts[i].color === 'w') {
+          pipsW += i * pts[i].count;
+          if (pts[i].count === 1) blotsW++;
+        } else if (pts[i].color === 'b') {
+          pipsB += (25 - i) * pts[i].count;
+          if (pts[i].count === 1) blotsB++;
+        }
+      }
+      document.getElementById("pipHud").innerHTML = `
+        📏 <strong>Contador de Pips (Distância até o fim):</strong><br>
+        ⚪ Você: <strong>${pipsW} pips</strong> &nbsp;|&nbsp; 🟣 IA: <strong>${pipsB} pips</strong>
+      `;
+      document.getElementById("blotHud").innerHTML = `
+        ⚠️ <strong>Radar de Exposição (Blots solitários):</strong><br>
+        ⚪ Peças expostas: <strong>${blotsW}</strong> &nbsp;|&nbsp; 🟣 Peças expostas: <strong>${blotsB}</strong>
+      `;
+    }
+
+    function renderDiceArea() {
+      const area = document.getElementById("diceArea");
+      if (rolledPair.length === 0) { area.innerHTML = ""; return; }
+      const remaining = [...diceMoves];
+      const isDouble = rolledPair[0] === rolledPair[1];
+      if (isDouble) {
+        const val = rolledPair[0];
+        const remCount = remaining.length;
+        let html = "";
+        for (let k = 0; k < 4; k++) {
+          const used = k >= remCount;
+          html += `<span class="${used ? 'die-used' : ''}">${window.renderPipDie(val, false)}</span>`;
+        }
+        area.innerHTML = html;
+      } else {
+        let html = "";
+        rolledPair.forEach(val => {
+          const idx = remaining.indexOf(val);
+          if (idx !== -1) {
+            remaining.splice(idx, 1);
+            html += `<span>${window.renderPipDie(val, false)}</span>`;
+          } else {
+            html += `<span class="die-used">${window.renderPipDie(val, false)}</span>`;
+          }
+        });
+        area.innerHTML = html;
+      }
+    }
+
+    function rollDice() {
+      if (gameOver || diceMoves.length > 0) return;
+      if (window.playSfx) window.playSfx('dice');
+      const d1 = Math.floor((window.gameRand ? window.gameRand() : Math.random())*6) + 1;
+      const d2 = Math.floor((window.gameRand ? window.gameRand() : Math.random())*6) + 1;
+      rolledPair = [d1, d2];
+      diceMoves = d1 === d2 ? [d1, d1, d1, d1] : [d1, d2];
+      document.getElementById("btnRoll").disabled = true;
+      renderDiceArea();
+
+      if (d1 === d2) {
+        if (window.playSfx) window.playSfx('bonus');
+        setStatus(`🎉 DUPLO DE ${d1}! Você ganhou 4 movimentos de ${d1} casas (4 × ${d1} = ${4*d1})!`);
+      } else {
+        setStatus(`Dados: ${d1} e ${d2}. Clique em uma peça sua para mover.`);
+      }
+
+      if (turn === 'w') {
+        if (bar.w > 0) selectedPt = 'bar';
+        if (!hasAnyLegalMove('w')) {
+          if (window.playSfx) window.playSfx('error');
+          setStatus(`Sem movimentos possíveis com ${d1} e ${d2}! Passando a vez para a IA...`);
+          diceMoves = [];
+          setTimeout(startCpuTurn, 1300);
+        }
+      }
+      render();
+    }
+
+    function canBearOff(color) {
+      if (bar[color] > 0) return false;
+      for (let i = 1; i <= 24; i++) {
+        if (pts[i].color === color && pts[i].count > 0) {
+          if (color === 'w' && i > 6) return false;
+          if (color === 'b' && i < 19) return false;
+        }
+      }
+      return true;
+    }
+
+    function getLegalTargets(color, fromPt) {
+      const targets = [];
+      const uniqueDice = [...new Set(diceMoves)];
+      uniqueDice.forEach(die => {
+        if (fromPt === 'bar') {
+          const dest = color === 'w' ? 25 - die : die;
+          if (isOpenFor(color, dest)) targets.push({ dest, die });
+        } else {
+          const dest = color === 'w' ? fromPt - die : fromPt + die;
+          if (dest >= 1 && dest <= 24) {
+            if (isOpenFor(color, dest)) targets.push({ dest, die });
+          } else if (canBearOff(color)) {
+            targets.push({ dest: 'off', die });
+          }
+        }
+      });
+      return targets;
+    }
+
+    function isOpenFor(color, pt) {
+      const p = pts[pt];
+      return !p.color || p.color === color || p.count <= 1;
+    }
+
+    function hasAnyLegalMove(color) {
+      if (bar[color] > 0) return getLegalTargets(color, 'bar').length > 0;
+      for (let i = 1; i <= 24; i++) {
+        if (pts[i].color === color && pts[i].count > 0) {
+          if (getLegalTargets(color, i).length > 0) return true;
+        }
+      }
+      return false;
+    }
+
+    function handlePointClick(pt) {
+      if (turn !== 'w' || diceMoves.length === 0 || gameOver) return;
+      if (bar.w > 0) {
+        selectedPt = 'bar';
+        const t = getLegalTargets('w', 'bar').find(x => x.dest === pt);
+        if (t) executeMove('w', 'bar', pt, t.die);
+        return;
+      }
+
+      if (selectedPt !== null) {
+        const t = getLegalTargets('w', selectedPt).find(x => x.dest === pt);
+        if (t) {
+          executeMove('w', selectedPt, pt, t.die);
+          return;
+        }
+      }
+
+      if (pts[pt].color === 'w' && pts[pt].count > 0) {
+        if (window.playSfx) window.playSfx('click');
+        selectedPt = pt;
+        render();
+      }
+    }
+
+    function bearOffSelected() {
+      if (turn !== 'w' || selectedPt === null) return;
+      const t = getLegalTargets('w', selectedPt).find(x => x.dest === 'off');
+      if (t) executeMove('w', selectedPt, 'off', t.die);
+    }
+
+    function executeMove(color, fromPt, destPt, dieUsed) {
+      const opp = color === 'w' ? 'b' : 'w';
+      let captured = false;
+
+      if (fromPt === 'bar') {
+        bar[color]--;
+      } else {
+        pts[fromPt].count--;
+        if (pts[fromPt].count === 0) pts[fromPt].color = null;
+      }
+
+      if (destPt === 'off') {
+        off[color]++;
+      } else {
+        if (pts[destPt].color === opp && pts[destPt].count === 1) {
+          pts[destPt].count = 0;
+          bar[opp]++;
+          captured = true;
+        }
+        pts[destPt].color = color;
+        pts[destPt].count++;
+      }
+
+      if (window.playSfx) window.playSfx(captured ? 'bonus' : 'click');
+      if (color === 'w') {
+        if (window.pipaMoveMade) window.pipaMoveMade();
+        if (captured) {
+          capturesThisMatch++;
+          if (capturesThisMatch >= 2 && window.pipaMarkMathGoal) window.pipaMarkMathGoal('2 capturas na partida');
+        }
+      }
+
+      const idx = diceMoves.indexOf(dieUsed);
+      if (idx !== -1) diceMoves.splice(idx, 1);
+      selectedPt = bar[color] > 0 ? 'bar' : null;
+      renderDiceArea();
+      render();
+      animatePointTrail(color, fromPt, destPt, captured);
+
+      if (off[color] >= totalPieces) {
+        gameOver = true;
+        setStatus(color === 'w'
+          ? `🏆 Você retirou as ${totalPieces} peças primeiro!`
+          : `🤖 A IA retirou as ${totalPieces} peças primeiro!`);
+        if (window.pipaEndMatch) window.pipaEndMatch({
+          result: color === 'w' ? 'win' : 'loss',
+          detail: `Peças retiradas: você <strong>${off.w}</strong> • IA <strong>${off.b}</strong> (de ${totalPieces})`,
+          best: capturesThisMatch ? `Você capturou ${capturesThisMatch} peça(s) da IA nesta partida.` : '',
+          rematch: initBoard
+        });
+        return;
+      }
+
+      if (turn === 'w') {
+        if (diceMoves.length === 0 || !hasAnyLegalMove('w')) {
+          diceMoves = [];
+          renderDiceArea();
+          setStatus("Turno concluído! Vez da IA (Peças Roxas 🟣)...");
+          setTimeout(startCpuTurn, 1100);
+        } else {
+          setStatus(`${captured ? '💥 Capturou peça da IA! ' : ''}Dados restantes: [${diceMoves.join(', ')}].`);
+        }
+      }
+    }
+
+    function scoreCpuMove(from, t) {
+      const diff = window.getAiDifficulty ? window.getAiDifficulty() : 'estrategista';
+      if (diff === 'aprendiz') return (window.gameRand ? window.gameRand() : Math.random()) * 10;
+      let sc = 0;
+      if (t.dest === 'off') sc += 30;
+      else {
+        if (pts[t.dest].color === 'w' && pts[t.dest].count === 1) sc += 25;
+        if (pts[t.dest].color === 'b' && pts[t.dest].count === 1) {
+          sc += 16;
+          // Bônus estratégico se fechar casa adjacente a outras casas fechadas (erguendo Muro Matemático)
+          const leftClosed = t.dest > 1 && pts[t.dest - 1].color === 'b' && pts[t.dest - 1].count >= 2;
+          const rightClosed = t.dest < 24 && pts[t.dest + 1].color === 'b' && pts[t.dest + 1].count >= 2;
+          if (leftClosed || rightClosed) sc += 12;
+        }
+        if (pts[t.dest].color === null) sc -= 4;
+      }
+      if (from !== 'bar' && pts[from].count === 1) sc += 8;
+      if (diff === 'mestre' && typeof t.dest === 'number') sc += t.dest * 0.4;
+      return sc + (window.gameRand ? window.gameRand() : Math.random());
+    }
+
+    function startCpuTurn() {
+      if (gameOver) return;
+      turn = 'b';
+      const d1 = Math.floor((window.gameRand ? window.gameRand() : Math.random())*6) + 1;
+      const d2 = Math.floor((window.gameRand ? window.gameRand() : Math.random())*6) + 1;
+      rolledPair = [d1, d2];
+      diceMoves = d1 === d2 ? [d1, d1, d1, d1] : [d1, d2];
+      renderDiceArea();
+      setStatus(`🤖 IA rolou ${d1} e ${d2}...`);
+
+      const stepCpu = () => {
+        if (gameOver || diceMoves.length === 0 || !hasAnyLegalMove('b')) {
+          diceMoves = [];
+          renderDiceArea();
+          if (!gameOver) {
+            turn = 'w';
+            document.getElementById("btnRoll").disabled = false;
+            setStatus("Sua vez (Peças Brancas ⚪): Clique em 'Rolar 2 Dados'!");
+            render();
+          }
+          return;
+        }
+        const sources = bar.b > 0 ? ['bar'] : [];
+        if (sources.length === 0) {
+          for (let i = 1; i <= 24; i++) if (pts[i].color === 'b' && pts[i].count > 0) sources.push(i);
+        }
+        const allMoves = [];
+        sources.forEach(s => {
+          getLegalTargets('b', s).forEach(t => {
+            allMoves.push({ s, t, score: scoreCpuMove(s, t) });
+          });
+        });
+        if (allMoves.length > 0) {
+          allMoves.sort((a, b) => b.score - a.score);
+          const pick = allMoves[0];
+          executeMove('b', pick.s, pick.t.dest, pick.t.die);
+          setTimeout(stepCpu, 650);
+        } else {
+          diceMoves = [];
+          turn = 'w';
+          document.getElementById("btnRoll").disabled = false;
+          setStatus("Sua vez (Peças Brancas ⚪): Clique em 'Rolar 2 Dados'!");
+          render();
+        }
+      };
+      setTimeout(stepCpu, 850);
+    }
+
+    function getPrimePointSets() {
+      const wSet = new Set();
+      const bSet = new Set();
+      findPrimes('w').forEach(run => run.forEach(pt => wSet.add(pt)));
+      findPrimes('b').forEach(run => run.forEach(pt => bSet.add(pt)));
+      return { wSet, bSet };
+    }
+
+    function render() {
+      document.getElementById("offW").textContent = off.w;
+      document.getElementById("offB").textContent = off.b;
+      document.getElementById("barW").textContent = bar.w;
+      document.getElementById("barB").textContent = bar.b;
+      computeStats();
+      renderPrimePanel();
+
+      const legalDests = (turn === 'w' && selectedPt !== null && diceMoves.length > 0)
+        ? getLegalTargets('w', selectedPt).map(x => x.dest)
+        : [];
+      document.getElementById("btnBearOff").style.display = legalDests.includes('off') ? 'inline-block' : 'none';
+
+      const primeSets = getPrimePointSets();
+      renderQuadrant("quadTopLeft",  [13,14,15,16,17,18], legalDests, primeSets);
+      renderQuadrant("quadTopRight", [19,20,21,22,23,24], legalDests, primeSets);
+      renderQuadrant("quadBotLeft",  [12,11,10,9,8,7],    legalDests, primeSets);
+      renderQuadrant("quadBotRight", [6,5,4,3,2,1],       legalDests, primeSets);
+    }
+
+    function renderQuadrant(elId, indices, legalDests, primeSets) {
+      const container = document.getElementById(elId);
+      container.innerHTML = "";
+      indices.forEach(pt => {
+        const div = document.createElement("div");
+        const shade = pt % 2 === 0 ? "dark" : "light";
+        const isSel = selectedPt === pt ? "selected" : "";
+        const isTgt = legalDests.includes(pt) ? "target" : "";
+        const primeCls = primeSets.wSet.has(pt) ? "prime-w" : (primeSets.bSet.has(pt) ? "prime-b" : "");
+        div.className = `point ${shade} ${isSel} ${isTgt} ${primeCls}`;
+        div.dataset.pt = pt;
+        div.onclick = () => handlePointClick(pt);
+
+        const pData = pts[pt];
+        let checkersHtml = "";
+        const showMax = Math.min(pData.count, 5);
+        for (let k = 0; k < showMax; k++) {
+          const label = (k === showMax - 1 && pData.count > 5) ? pData.count : "";
+          checkersHtml += `<div class="checker ${pData.color}">${label}</div>`;
+        }
+        const blotHtml = pData.count === 1 ? `<span class="blot-flag" title="Peça solitária exposta (Blot)">⚠️ Blot</span>` : "";
+        const primeBadgeHtml = primeSets.wSet.has(pt)
+          ? `<span class="prime-tag w" title="Parte do seu Muro Matemático (Prime)">🧱 Muro</span>`
+          : (primeSets.bSet.has(pt) ? `<span class="prime-tag b" title="Parte do Muro Matemático da IA">🧱 Muro</span>` : "");
+
+        div.innerHTML = `<span class="point-num">${pt}</span>${primeBadgeHtml}${blotHtml}${checkersHtml}`;
+        container.appendChild(div);
+      });
+    }
+
+    function animatePointTrail(color, fromPt, destPt, captured) {
+      if (typeof destPt !== 'number') return;
+      const start = fromPt === 'bar' ? (color === 'w' ? 25 : 0) : fromPt;
+      const dir = color === 'w' ? -1 : 1;
+      const trail = [];
+      for (let p = start + dir; color === 'w' ? p >= destPt : p <= destPt; p += dir) {
+        trail.push(p);
+      }
+      trail.forEach((ptNum, idx) => {
+        setTimeout(() => {
+          const el = document.querySelector(`.point[data-pt="${ptNum}"]`);
+          if (!el) return;
+          const isFinal = ptNum === destPt;
+          const cls = isFinal ? (captured ? 'capture-flash' : 'landing-flash') : 'step-trail';
+          el.classList.add(cls);
+          setTimeout(() => el.classList.remove(cls), 360);
+        }, idx * 65);
+      });
+    }
+
+    function setStatus(msg) { document.getElementById("statusBanner").textContent = msg; }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        if (!window.pipaAddDrawerSection) return;
+        window.pipaAddDrawerSection('drawerSecGamao', '🐪 Partida curta', `
+          <label class="drawer-row">Corrida de caravanas: 8 peças, partida de 5 a 8 minutos
+            <input type="checkbox" ${shortGame ? 'checked' : ''} onchange="setShortGame(this.checked)">
+          </label>
+        `, { before: 'drawerSecMatch' });
+      }, 120);
+    });
+    initBoard();
+  </script>
+</body>
+</html>

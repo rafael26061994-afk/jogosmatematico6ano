@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mancala — Laboratório PIPA (6º Ano)</title>
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .mancala-board {
+      background: linear-gradient(135deg, #92400e, #78350f);
+      border: 6px solid #451a03;
+      border-radius: 28px;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 95px 1fr 95px;
+      gap: 14px;
+      align-items: center;
+      box-shadow: 0 12px 26px rgba(69,26,3,0.35);
+      overflow-x: auto;
+    }
+    .store {
+      height: 196px;
+      background: #451a03;
+      border-radius: 45px;
+      border: 3px solid #d97706;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fef3c7;
+      font-weight: 800;
+      text-align: center;
+      padding: 8px;
+      transition: 0.2s;
+    }
+    .store.landing-target {
+      outline: 4px solid #4ade80;
+      box-shadow: 0 0 18px rgba(74, 222, 128, 0.7);
+    }
+    .store.seeding-active {
+      background: #065f46;
+      border-color: #fde047;
+      transform: scale(1.04);
+    }
+    .store-count { font-size: 2rem; color: #fde047; margin: 4px 0; }
+    .pits-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 440px;
+    }
+    .pits-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+    .pit {
+      background: #451a03;
+      border: 3px solid #b45309;
+      border-radius: 50%;
+      aspect-ratio: 1 / 1;
+      min-height: 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      position: relative;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+      padding: 4px;
+    }
+    .pit.player-pit { cursor: pointer; }
+    .pit.player-pit:hover { transform: scale(1.07); border-color: #fde047; }
+    .pit.inspected-pit { outline: 4px solid #38bdf8; transform: scale(1.08); }
+    .pit.landing-target { outline: 4px solid #4ade80; background: #14532d; }
+    .pit.seeding-active { background: #047857; border-color: #fde047; transform: scale(1.09); }
+    .pit-num { font-size: 1.15rem; color: #fef3c7; z-index: 2; }
+    .pit-idx { font-size: 0.62rem; color: #fdba74; z-index: 2; }
+    .seeds-dots {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 2px;
+      max-width: 44px;
+      margin-top: 2px;
+    }
+    .seed-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fde047;
+    }
+    .seed-dot:nth-child(2n) { background: #38bdf8; }
+    .seed-dot:nth-child(3n) { background: #4ade80; }
+    .euclid-box {
+      margin-top: 12px;
+      background: #fefce8;
+      border: 2px solid #eab308;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    /* =========================================================
+       QUEBRA-CABEÇA "MATE EM 1 TURNO" — DIVISÃO EUCLIDIANA (6º ANO)
+       ========================================================= */
+    .mate-panel {
+      margin-top: 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #1c1917 0%, #451a03 100%);
+      color: #fef3c7;
+      border: 2px solid #f59e0b;
+      padding: 16px;
+      box-shadow: 0 10px 26px rgba(69, 26, 3, 0.28);
+    }
+    .mate-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .mate-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fde047;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mate-medals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .mate-medal {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: #fde68a;
+      transition: 0.25s;
+    }
+    .mate-medal.earned {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #451a03;
+      border-color: #fef08a;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.5);
+    }
+    .mate-mode-bar {
+      background: rgba(28, 25, 23, 0.78);
+      border: 1.5px solid #d97706;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.83rem;
+    }
+    .mate-btn {
+      background: #d97706;
+      color: #fff;
+      border: 1.5px solid #fde047;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.81rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .mate-btn:hover { background: #b45309; }
+    .mate-btn.teal {
+      background: #0d9488;
+      border-color: #5eead4;
+    }
+    .mate-btn.teal:hover { background: #0f766e; }
+    .mate-btn.dark {
+      background: #292524;
+      border-color: #a8a29e;
+      color: #f5f5f4;
+    }
+    .mate-btn.dark:hover { background: #44403c; }
+
+    .puzzle-pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .puzzle-pill {
+      background: rgba(28, 25, 23, 0.85);
+      border: 1.5px solid #78350f;
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: 0.15s;
+    }
+    .puzzle-pill:hover { border-color: #fde047; }
+    .puzzle-pill.active {
+      background: #f59e0b;
+      color: #451a03;
+      border-color: #fef08a;
+      font-weight: 900;
+    }
+    .puzzle-pill.solved {
+      border-color: #34d399;
+      box-shadow: inset 0 0 0 1px #34d399;
+    }
+
+    .mate-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .mate-card {
+      background: rgba(28, 25, 23, 0.88);
+      border: 1.5px solid #92400e;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mate-card.solved {
+      border-color: #34d399;
+      background: rgba(6, 78, 59, 0.35);
+    }
+    .mate-quiz-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .mate-quiz-row input {
+      width: 68px;
+      padding: 5px 7px;
+      border-radius: 8px;
+      border: 2px solid #fbbf24;
+      background: #1c1917;
+      color: #fff;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    /* ---------- v11: previsão no tabuleiro, árvore no armazém, trilha e criador ---------- */
+    .store-tree { font-size: 1.4rem; line-height: 1; transition: font-size 0.3s ease; }
+    .store-tree.grow { animation: treeGrow 0.6s ease; }
+    @keyframes treeGrow { 0% { transform: scale(0.6); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+    .pit.hint-glow { outline: 4px solid #a855f7; box-shadow: 0 0 16px rgba(168,85,247,0.8); }
+    .pit.hidden-count .pit-num { color: #fde047; }
+    body.mancala-predicting .pit, body.mancala-predicting .store { cursor: crosshair; }
+    body.mancala-predicting .pit:hover, body.mancala-predicting .store:hover { outline: 3px dashed #fde047; }
+    .pit.predict-mark, .store.predict-mark { outline: 4px solid #38bdf8 !important; box-shadow: 0 0 16px rgba(56,189,248,0.8); }
+    .pit.actual-mark, .store.actual-mark { outline: 4px solid #4ade80 !important; }
+    .pit.seed-drop .pit-num { animation: seedDrop 0.25s ease; }
+    @keyframes seedDrop { 0% { transform: translateY(-6px) scale(1.25); } 100% { transform: none; } }
+    .predict-panel {
+      margin-top: 12px; background: #0c4a6e; color: #e0f2fe; border: 2px solid #38bdf8;
+      border-radius: 12px; padding: 12px 14px; display: none;
+    }
+    .predict-panel.open { display: block; }
+    .predict-panel .opt-list .btn { background: #f0f9ff; }
+    .predict-steps { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .predict-steps span { font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.12); }
+    .predict-steps span.on { background: #38bdf8; color: #0c4a6e; }
+    .trail-level { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: #fdba74; letter-spacing: 0.04em; }
+    .creator-box { margin-top: 12px; border-top: 1px dashed #78350f; padding-top: 10px; }
+    .creator-box summary { cursor: pointer; font-weight: 800; color: #fde047; }
+    .creator-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-top: 8px; }
+    .creator-row select, .creator-row input { padding: 6px 8px; border-radius: 8px; border: 1.5px solid #fbbf24; background: #1c1917; color: #fff; font-weight: 700; }
+    body.mancala-editing .pit, body.mancala-editing .store { outline: 2px dashed #fbbf24; cursor: cell; }
+    .history-list li { margin-bottom: 6px; }
+    @media (max-width: 640px) {
+      .mancala-board { grid-template-columns: 52px 1fr 52px; gap: 6px; padding: 8px; border-width: 4px; border-radius: 18px; }
+      .pits-rows { min-width: 0; gap: 8px; }
+      .pits-row { gap: 4px; }
+      .pit { min-height: 0; border-width: 2px; padding: 2px; }
+      .pit-num { font-size: 0.95rem; }
+      .pit-idx { font-size: 0.52rem; }
+      .seeds-dots { display: none; }
+      .store { height: 150px; border-radius: 26px; padding: 4px; font-size: 0.62rem; }
+      .store-count { font-size: 1.3rem; }
+      .euclid-box { font-size: 0.82rem; padding: 8px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🌱 Mancala</h1>
+        <span>6º Ano • Divisão Euclidiana (S = 13 × q + r) e jogos africanos de semeadura</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Nova partida</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box">
+      <strong>Divisão euclidiana no tabuleiro:</strong> uma volta completa passa por <strong>13 casas</strong> (6 covas suas + seu armazém + 6 covas da IA; o armazém da IA é pulado). Ao semear <strong>S</strong> sementes, você dá <strong>q</strong> voltas e anda mais <strong>r</strong> casas: <strong>S = 13 × q + r</strong>, com 0 ≤ r ≤ 12. Com 4 sementes por cova (48 no total), quem guardar <strong>25 ou mais</strong> já garantiu a maioria.
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como jogar — Mancala (Kalah)</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> juntar mais sementes no seu <strong>armazém (à direita)</strong> do que a IA.</li>
+        <li><strong>Semear:</strong> toque numa das <strong>6 covas de baixo</strong>. As sementes saem uma a uma, no sentido anti-horário, passando pelo seu armazém e pulando o da IA.</li>
+        <li><strong>Jogada bônus:</strong> se a última semente cair no seu armazém, você joga de novo.</li>
+        <li><strong>Captura:</strong> se a última semente cair numa cova <strong>sua e vazia</strong> e a cova da frente tiver sementes, você leva tudo para o armazém.</li>
+        <li><strong>Momentos decisivos:</strong> até 3 vezes por partida, o jogo pede para você <strong>prever</strong> onde a última semente vai cair e <strong>explicar</strong> por quê, antes de semear.</li>
+      </ol>
+    </div>
+
+    <div class="status-wrap">
+      <div class="status-banner" id="statusBanner">Sua vez! Toque em uma das 6 covas de baixo.</div>
+      <button type="button" class="btn-speak-status" onclick="speakElement('statusBanner')" title="Ouvir mensagem atual">🔊</button>
+    </div>
+
+    <div class="panel">
+      <div class="mancala-board">
+        <div class="store" id="cpuStoreBox" data-cell="13">
+          <div>🤖 IA</div>
+          <div class="store-tree" id="treeCpu">🌱</div>
+          <div class="store-count" id="storeCpu">0</div>
+          <small>casa 13</small>
+        </div>
+
+        <div class="pits-rows">
+          <div class="pits-row" id="cpuRow"></div>
+          <div class="pits-row" id="playerRow"></div>
+        </div>
+
+        <div class="store" id="playerStoreBox" data-cell="6">
+          <div>🧑‍🎓 Você</div>
+          <div class="store-tree" id="treePlayer">🌱</div>
+          <div class="store-count" id="storePlayer">0</div>
+          <small>casa 6</small>
+        </div>
+      </div>
+
+      <div class="predict-panel" id="predictPanel" aria-live="polite"></div>
+
+      <div class="euclid-box" id="euclidInspector"></div>
+    </div>
+
+    <!-- TRILHA DE 15 QUEBRA-CABEÇAS -->
+    <section class="mate-panel" id="matePanel" aria-label="Trilha de quebra-cabeças">
+      <div class="mate-header">
+        <div class="mate-title">
+          <span>♟️ Trilha de quebra-cabeças (15 situações, números novos a cada tentativa)</span>
+        </div>
+        <div class="mate-medals">
+          <span class="mate-medal" id="trailProgressBadge">0/15 resolvidos</span>
+        </div>
+      </div>
+
+      <div class="mate-mode-bar">
+        <span id="mateModeStatus"></span>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button type="button" class="mate-btn dark" id="btnMentalBlind" onclick="toggleMentalBlindMode()">🔒 Inspetor fechado</button>
+          <button type="button" class="mate-btn teal" onclick="initGame()">🌱 Voltar à partida</button>
+        </div>
+      </div>
+
+      <div class="puzzle-pills-row" id="puzzlePillsRow"></div>
+
+      <div class="mate-grid">
+        <div class="mate-card" id="mateBoardCard">
+          <div>
+            <div class="trail-level" id="matePuzzleLevel"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">
+              <strong style="color:#fde047;" id="matePuzzleHeading"></strong>
+              <span class="badge badge-both" id="matePuzzleBadge"></span>
+            </div>
+            <p id="matePuzzleDesc" style="color:#fef3c7;"></p>
+            <div id="mateInverseRow" class="mate-quiz-row" style="display:none;">
+              <span>S =</span>
+              <input type="number" id="inverseInput" min="0" max="60" placeholder="?" />
+              <button type="button" class="mate-btn teal" onclick="checkInversePuzzle()">✅ Verificar</button>
+            </div>
+            <p id="matePuzzleHint" style="color:#fdba74;font-size:0.79rem;margin-top:5px;display:none;"></p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-top:6px;border-top:1px dashed #78350f;">
+            <span id="matePuzzleFeedback" style="font-weight:700;font-size:0.81rem;color:#93c5fd;"></span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="mate-btn" onclick="loadTrailPuzzle(currentPuzzleIdx, true)">🎲 Carregar no tabuleiro</button>
+              <button type="button" class="mate-btn dark" onclick="showPuzzleHint()">💡 Dica</button>
+              <button type="button" class="mate-btn dark" onclick="nextMatePuzzle()">Próximo →</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mate-card" id="euclidDrillCard">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">
+              <strong style="color:#5eead4;">🧮 Conta rápida: S = 13 × q + r</strong>
+              <button type="button" class="mate-btn dark" style="padding:3px 9px;font-size:0.74rem;" onclick="nextEuclidDrill()">🎲 Novos números</button>
+            </div>
+            <p id="euclidDrillPrompt" style="color:#fef3c7;"></p>
+          </div>
+          <div>
+            <div class="mate-quiz-row">
+              <span>q =</span>
+              <input type="number" id="drillQInput" min="0" max="5" placeholder="?" />
+              <span>r =</span>
+              <input type="number" id="drillRInput" min="0" max="12" placeholder="?" />
+              <span>cai na casa</span>
+              <input type="number" id="drillLInput" min="0" max="12" placeholder="?" />
+              <button type="button" class="mate-btn teal" onclick="checkEuclidDrill()">✅ Verificar</button>
+            </div>
+            <div id="euclidDrillFb" style="font-size:0.79rem;font-weight:700;margin-top:6px;min-height:18px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <details class="creator-box" id="creatorBox">
+        <summary>🛠️ Modo Criador: monte um quebra-cabeça para os colegas</summary>
+        <p style="font-size:0.8rem;color:#fde68a;margin-top:6px;">1) Toque em "Editar tabuleiro" e toque nas casas para pôr sementes (use "−" para tirar). 2) Escolha a meta. 3) Gere o código e passe para outra dupla.</p>
+        <div class="creator-row">
+          <button type="button" class="mate-btn" id="btnCreatorEdit" onclick="toggleCreatorEdit()">✏️ Editar tabuleiro</button>
+          <button type="button" class="mate-btn dark" id="btnCreatorSign" onclick="toggleCreatorSign()">＋ adicionar</button>
+          <button type="button" class="mate-btn dark" onclick="clearCreatorBoard()">🧹 Zerar</button>
+          <select id="creatorGoal" aria-label="Meta do quebra-cabeça">
+            <option value="B">Cair no armazém (jogada bônus)</option>
+            <option value="C">Fazer uma captura</option>
+            <option value="D">Ganhar 2 jogadas bônus seguidas</option>
+            <option value="S">Chegar ao maior armazém possível</option>
+          </select>
+          <button type="button" class="mate-btn teal" onclick="makeCreatorCode()">🔗 Gerar código</button>
+        </div>
+        <div class="creator-row">
+          <input type="text" id="creatorCodeInput" placeholder="Cole um código MC..." style="flex:1;min-width:160px;text-transform:uppercase;">
+          <button type="button" class="mate-btn" onclick="loadCreatorCode()">▶ Jogar código</button>
+        </div>
+        <div id="creatorFb" style="font-size:0.8rem;font-weight:700;margin-top:6px;"></div>
+      </details>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como jogar — Mancala (Kalah)</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('rulesModal')">🔊 Ouvir</button>
+      </div>
+      <p><strong>Objetivo:</strong> ter mais sementes no seu armazém (à direita) no fim da partida.</p>
+      <ol>
+        <li>Cada jogador tem 6 covas (4 sementes em cada, ou 6 na versão longa).</li>
+        <li><strong>Semeadura:</strong> pegue todas as sementes de uma cova sua e solte uma em cada casa seguinte, no sentido anti-horário. Passe pelo seu armazém e pule o da IA.</li>
+        <li><strong>Jogada bônus:</strong> última semente no seu armazém = jogue de novo.</li>
+        <li><strong>Captura:</strong> última semente numa cova sua vazia, com sementes na cova da frente = leve as duas para o armazém.</li>
+        <li><strong>Fim:</strong> quando um lado fica sem sementes, cada jogador guarda as sementes que sobraram do seu lado.</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    /* ================= ESTADO ================= */
+    let board = [];
+    let turn = 'p';
+    let inspectedPit = null;
+    let revealedPit = null;
+    let gameOver = false;
+    let isAnimating = false;
+    let mentalBlindMode = true; // o inspetor começa fechado: tente primeiro, depois confira
+    let seedsPerPit = Number(localStorage.getItem('pipa6_mancala_seeds') || '4') === 6 ? 6 : 4;
+
+    // Ciclo da jogada (prever → justificar → testar → comparar)
+    let predictEnabled = localStorage.getItem('pipa6_mancala_predict') !== 'false';
+    let predictionsUsed = 0;
+    let predictionState = null; // { pit, target, reason, stage }
+    let missedPrediction = false;
+    let bestMove = null;
+
+    // Trilha de quebra-cabeças
+    let puzzleMode = false;
+    let currentPuzzleIdx = 0;
+    let activePuzzle = null;
+    let puzzleTurn = null; // { moves, bonuses, captures, startBoard }
+    let hiddenPit = null;
+    let trailSolved = new Set(JSON.parse(localStorage.getItem('pipa6_mancala_trail') || '[]'));
+
+    // Modo Criador
+    let creatorEditing = false;
+    let creatorSign = 1;
+
+    // Conta rápida
+    let drill = null;
+    let drillsRewarded = 0;
+
+    const MAX_PREDICTIONS = 3;
+
+    /* ================= REGRAS (SIMULAÇÃO PURA) ================= */
+    function sowSim(b, pitIdx) {
+      const sim = b.slice();
+      let seeds = sim[pitIdx];
+      if (seeds <= 0) return null;
+      const isPlayer = pitIdx < 6;
+      const skipStore = isPlayer ? 13 : 6;
+      const ownStore = isPlayer ? 6 : 13;
+      sim[pitIdx] = 0;
+      let idx = pitIdx;
+      while (seeds > 0) {
+        idx = (idx + 1) % 14;
+        if (idx === skipStore) continue;
+        sim[idx]++;
+        seeds--;
+      }
+      const bonus = idx === ownStore;
+      let capture = 0;
+      const ownSide = isPlayer ? (idx >= 0 && idx <= 5) : (idx >= 7 && idx <= 12);
+      if (ownSide && sim[idx] === 1) {
+        const opp = 12 - idx;
+        if (sim[opp] > 0) {
+          capture = sim[opp] + 1;
+          sim[ownStore] += capture;
+          sim[opp] = 0;
+          sim[idx] = 0;
+        }
+      }
+      return { board: sim, last: idx, bonus, capture, seeds: b[pitIdx], q: Math.floor(b[pitIdx] / 13), r: b[pitIdx] % 13 };
+    }
+
+    function sideEmpty(b, player) {
+      const from = player ? 0 : 7;
+      for (let i = from; i < from + 6; i++) if (b[i] > 0) return false;
+      return true;
+    }
+
+    // Todas as sequências possíveis do jogador num turno (jogadas bônus encadeadas).
+    function turnOutcomes(b, maxDepth = 4) {
+      const out = [];
+      (function dfs(cur, seq, bonuses, captures, depth) {
+        let any = false;
+        for (let p = 0; p <= 5; p++) {
+          if (cur[p] <= 0) continue;
+          any = true;
+          const r = sowSim(cur, p);
+          const nb = bonuses + (r.bonus ? 1 : 0);
+          const nc = captures + r.capture;
+          const nseq = seq.concat(p);
+          if (r.bonus && depth + 1 < maxDepth && !sideEmpty(r.board, true)) {
+            dfs(r.board, nseq, nb, nc, depth + 1);
+          } else {
+            out.push({ seq: nseq, board: r.board, bonuses: nb, captures: nc, gain: r.board[6] - b[6] });
+          }
+        }
+        if (!any && seq.length) out.push({ seq, board: cur, bonuses, captures, gain: cur[6] - b[6] });
+      })(b, [], 0, 0, 0);
+      return out;
+    }
+
+    function cpuCanCapture(b) {
+      for (let i = 7; i <= 12; i++) if (b[i] > 0 && sowSim(b, i).capture > 0) return true;
+      return false;
+    }
+    function cpuCanBonus(b) {
+      for (let i = 7; i <= 12; i++) if (b[i] > 0 && sowSim(b, i).bonus) return true;
+      return false;
+    }
+
+    function cellName(idx) {
+      if (idx === 6) return 'seu armazém';
+      if (idx === 13) return 'o armazém da IA';
+      if (idx < 6) return `sua Cova ${idx}`;
+      return `a cova ${idx} da IA`;
+    }
+
+    /* ================= PARTIDA LIVRE ================= */
+    function initGame() {
+      board = [];
+      for (let i = 0; i < 14; i++) board.push(i === 6 || i === 13 ? 0 : seedsPerPit);
+      turn = 'p';
+      inspectedPit = null;
+      revealedPit = null;
+      gameOver = false;
+      isAnimating = false;
+      puzzleMode = false;
+      activePuzzle = null;
+      hiddenPit = null;
+      predictionsUsed = 0;
+      predictionState = null;
+      extraMarks = [];
+      missedPrediction = false;
+      bestMove = null;
+      creatorEditing = false;
+      document.body.classList.remove('mancala-editing', 'mancala-predicting');
+      if (window.pipaNewMatch) window.pipaNewMatch();
+      closePredictPanel();
+      render();
+      updateInspector(null);
+      renderMatePanel();
+      const half = Math.floor((seedsPerPit * 12) / 2) + 1;
+      setStatus(`Sua vez! Toque em uma das 6 covas de baixo. (${seedsPerPit * 12} sementes: ${half} ou mais no armazém garantem a vitória.)`);
+    }
+
+    function isDecisiveMoment() {
+      if (puzzleMode || turn !== 'p' || gameOver) return false;
+      for (let p = 0; p <= 5; p++) {
+        if (board[p] <= 0) continue;
+        const r = sowSim(board, p);
+        if (r.bonus || r.capture > 0 || board[p] >= 13) return true;
+      }
+      return false;
+    }
+
+    function handlePitClick(pitIdx) {
+      if (creatorEditing) return;
+      if (predictionState && predictionState.stage === 'target') { choosePredictionTarget(pitIdx); return; }
+      if (gameOver || isAnimating || turn !== 'p' || pitIdx < 0 || pitIdx > 5 || board[pitIdx] === 0) return;
+      if (predictionState) return;
+      if (predictEnabled && predictionsUsed < MAX_PREDICTIONS && isDecisiveMoment()) {
+        startPrediction(pitIdx);
+        return;
+      }
+      sowFrom(pitIdx);
+    }
+
+    function handleStoreClick(cell) {
+      if (creatorEditing) { editCell(cell); return; }
+      if (predictionState && predictionState.stage === 'target') choosePredictionTarget(cell);
+    }
+
+    /* ================= CICLO DA JOGADA ================= */
+    function startPrediction(pit) {
+      predictionsUsed++;
+      predictionState = { pit, target: null, reason: null, stage: 'target' };
+      inspectedPit = null;
+      document.body.classList.add('mancala-predicting');
+      render();
+      const duo = window.isDuoModeActive && window.isDuoModeActive();
+      const who = duo ? `Co-piloto (estudante ${window.getDuoRoles().copilot}): ` : '';
+      setStatus(`🎯 Momento decisivo (${predictionsUsed}/${MAX_PREDICTIONS}). ${who}${who ? 'antes' : 'Antes'} de semear a Cova ${pit} (${board[pit]} sementes), toque na casa onde vai cair a ÚLTIMA semente.`);
+      renderPredictPanel();
+    }
+
+    function choosePredictionTarget(cell) {
+      if (!predictionState || predictionState.stage !== 'target') return;
+      if (cell === predictionState.pit && board[cell] < 13) {
+        // permitido (pode ser a resposta com 13 sementes), mas avisa o caso comum
+      }
+      predictionState.target = cell;
+      predictionState.stage = 'reason';
+      document.body.classList.remove('mancala-predicting');
+      if (window.playSfx) window.playSfx('click');
+      render();
+      setStatus(`Você previu: ${cellName(cell)}. Agora diga POR QUÊ.`);
+      renderPredictPanel();
+    }
+
+    function predictionReasons(pit) {
+      const S = board[pit];
+      const q = Math.floor(S / 13);
+      const r = S % 13;
+      const reasons = [
+        { key: 'euclid', ok: true, label: `${S} = 13 × ${q} + ${r}: ando ${r} casa(s) depois da Cova ${pit} (o armazém da IA não conta)` },
+        { key: 'guess', ok: false, label: 'Foi um palpite, sem fazer conta' }
+      ];
+      if (S >= 6) {
+        const q14 = Math.floor(S / 14);
+        const r14 = S % 14;
+        reasons.push({ key: 'fourteen', ok: false, label: `${S} = 14 × ${q14} + ${r14}: ando ${r14} casa(s), contando também o armazém da IA` });
+      } else {
+        reasons.push({ key: 'self', ok: false, label: `Conto ${S} casas começando pela própria Cova ${pit}` });
+      }
+      return window.pipaShuffle ? window.pipaShuffle(reasons) : reasons;
+    }
+
+    function renderPredictPanel() {
+      const panel = document.getElementById('predictPanel');
+      if (!predictionState) { closePredictPanel(); return; }
+      const st = predictionState;
+      const steps = ['1. Prever', '2. Justificar', '3. Testar', '4. Comparar'];
+      const on = { target: 0, reason: 1, testing: 2, compare: 3 }[st.stage];
+      let body = '';
+      if (st.stage === 'target') {
+        body = `<p><strong>Toque no tabuleiro</strong> na casa (cova ou armazém) onde a última semente da Cova ${st.pit} vai cair.</p>
+          <div class="modal-actions" style="justify-content:flex-start;"><button type="button" class="mate-btn dark" onclick="skipPrediction()">Pular e só jogar</button></div>`;
+      } else if (st.stage === 'reason') {
+        st.reasons = st.reasons || predictionReasons(st.pit);
+        body = `<p><strong>Por que a semente vai parar em ${cellName(st.target)}?</strong></p>
+          <div class="opt-list">${st.reasons.map((r, i) => `<button type="button" class="btn btn-outline opt-btn" onclick="choosePredictionReason(${i})">${r.label}</button>`).join('')}</div>`;
+      } else if (st.stage === 'testing') {
+        body = '<p>🌱 Testando: observe a semeadura...</p>';
+      } else if (st.stage === 'compare') {
+        body = st.compareHtml;
+      }
+      panel.innerHTML = `<div class="predict-steps">${steps.map((s, i) => `<span class="${i === on ? 'on' : ''}">${s}</span>`).join('')}</div>${body}`;
+      panel.classList.add('open');
+    }
+
+    function closePredictPanel() {
+      const panel = document.getElementById('predictPanel');
+      if (panel) { panel.classList.remove('open'); panel.innerHTML = ''; }
+    }
+
+    function skipPrediction() {
+      if (!predictionState) return;
+      const pit = predictionState.pit;
+      predictionsUsed = Math.max(0, predictionsUsed - 1);
+      predictionState = null;
+      document.body.classList.remove('mancala-predicting');
+      closePredictPanel();
+      sowFrom(pit);
+    }
+
+    function choosePredictionReason(i) {
+      const st = predictionState;
+      if (!st || st.stage !== 'reason') return;
+      st.reason = st.reasons[i];
+      st.stage = 'testing';
+      renderPredictPanel();
+      sowFrom(st.pit);
+    }
+
+    function diagnoseMiss(pit, S, predicted, actual) {
+      // Erros mais comuns ao contar a semeadura
+      const sim14 = (pit + S) % 14;
+      if (predicted === sim14 && sim14 !== actual) return 'Você contou o armazém da IA, mas ele é pulado: a volta tem 13 casas, não 14.';
+      const minusOne = S > 1 ? sowSim(Object.assign(board.slice(), { [pit]: S - 1 }), pit) : null;
+      if (minusOne && predicted === minusOne.last) return 'Você começou a contar pela própria cova. A 1ª semente vai para a casa SEGUINTE.';
+      const plusOne = sowSim(Object.assign(board.slice(), { [pit]: S + 1 }), pit);
+      if (plusOne && predicted === plusOne.last) return 'Você contou uma casa a mais. Confira: a última semente é a de número ' + S + '.';
+      if (S >= 13 && predicted === (pit + S - 13 * Math.floor(S / 13)) % 14) return 'Boa ideia usar o resto, mas lembre: o armazém da IA não entra na conta.';
+      return 'Refaça a conta: S = 13 × q + r e ande r casas a partir da casa seguinte.';
+    }
+
+    function finishPredictionCompare(pit, S, actual, startStore) {
+      const st = predictionState;
+      if (!st) return;
+      const okTarget = st.target === actual;
+      const okReason = st.reason && st.reason.ok;
+      const q = Math.floor(S / 13);
+      const r = S % 13;
+      let html = '';
+      if (okTarget && okReason) {
+        let pts = 2;
+        let extra = '';
+        if (missedPrediction) { pts += 1; missedPrediction = false; extra = ' +1 por melhorar depois do erro'; }
+        if (window.addLogicPoints) window.addLogicPoints(pts, 'Previsão justificada (Mancala)');
+        if (window.logSkill) window.logSkill('Prever a semeadura (S = 13q + r)', true);
+        if (window.logJustification) window.logJustification('full');
+        if (window.pipaMarkMathGoal) window.pipaMarkMathGoal('previsão certa e justificada');
+        html = `<p><strong>✅ Previsão certa e bem explicada! (+2 🧠${extra})</strong></p><p>${S} = 13 × ${q} + ${r}: ${r} casa(s) depois da Cova ${pit} é ${cellName(actual)}.</p>`;
+      } else if (okTarget) {
+        if (window.logSkill) window.logSkill('Prever a semeadura (S = 13q + r)', true);
+        if (window.logJustification) window.logJustification(st.reason && st.reason.key === 'guess' ? 'none' : 'partial');
+        html = `<p><strong>🎯 Acertou o lugar, mas a explicação não fecha.</strong></p><p>O motivo certo: ${S} = 13 × ${q} + ${r}, então são ${r} casa(s) depois da Cova ${pit}. Na próxima, use a conta para ter certeza.</p>`;
+      } else {
+        missedPrediction = true;
+        const why = diagnoseMiss(pit, S, st.target, actual);
+        if (window.logSkill) window.logSkill('Prever a semeadura (S = 13q + r)', false, why.split(':')[0]);
+        if (window.logJustification) window.logJustification(okReason ? 'partial' : 'none');
+        html = `<p><strong>🔄 Você previu ${cellName(st.target)}, mas caiu em ${cellName(actual)}.</strong></p><p>${why}</p><p>Conta certa: ${S} = 13 × ${q} + ${r}.</p>`;
+      }
+      html += `<p style="font-size:0.85rem;opacity:0.9;">💬 Compare: o que foi diferente do que você pensou?</p>
+        <div class="modal-actions" style="justify-content:flex-start;"><button type="button" class="mate-btn" onclick="closePredictionCycle()">Continuar ▶</button></div>`;
+      st.stage = 'compare';
+      st.compareHtml = html;
+      st.pendingStore = startStore;
+      renderPredictPanel();
+      extraMarks = [];
+      document.querySelectorAll('.predict-mark, .actual-mark').forEach((el) => el.classList.remove('predict-mark', 'actual-mark'));
+      markCell(st.target, 'predict-mark');
+      markCell(actual, 'actual-mark');
+    }
+
+    function markCell(cell, cls) {
+      if (!extraMarks.some(m => m.cell === cell && m.cls === cls)) extraMarks.push({ cell, cls });
+      let el = null;
+      if (cell === 6) el = document.getElementById('playerStoreBox');
+      else if (cell === 13) el = document.getElementById('cpuStoreBox');
+      else if (cell <= 5) el = document.getElementById('playerRow').children[cell];
+      else el = document.getElementById('cpuRow').children[12 - cell];
+      if (el) el.classList.add(cls);
+    }
+
+    function closePredictionCycle() {
+      const after = predictionState && predictionState.after;
+      predictionState = null;
+      closePredictPanel();
+      extraMarks = [];
+      document.querySelectorAll('.predict-mark, .actual-mark').forEach((el) => el.classList.remove('predict-mark', 'actual-mark'));
+      if (typeof after === 'function') after();
+    }
+
+    /* ================= SEMEADURA ANIMADA ================= */
+    function highlightPitDom(idx) {
+      document.querySelectorAll('.pit.seeding-active, .store.seeding-active').forEach(el => el.classList.remove('seeding-active'));
+      let el = null;
+      if (idx === 6) el = document.getElementById('playerStoreBox');
+      else if (idx === 13) el = document.getElementById('cpuStoreBox');
+      else if (idx >= 0 && idx <= 5) el = document.getElementById('playerRow')?.children[idx];
+      else if (idx >= 7 && idx <= 12) el = document.getElementById('cpuRow')?.children[12 - idx];
+      if (el) {
+        el.classList.add('seeding-active');
+        el.classList.add('seed-drop');
+        setTimeout(() => el.classList.remove('seed-drop'), 260);
+      }
+    }
+
+    async function sowFrom(pitIdx) {
+      if (gameOver || isAnimating) return;
+      let seeds = board[pitIdx];
+      if (seeds === 0) return;
+
+      const initialSeeds = seeds;
+      const isPlayer = pitIdx < 6;
+      const startStore = board[isPlayer ? 6 : 13];
+      isAnimating = true;
+      board[pitIdx] = 0;
+      inspectedPit = null;
+      revealedPit = null;
+      hiddenPit = null;
+      if (!predictionState) extraMarks = [];
+      render();
+
+      const skipStore = isPlayer ? 13 : 6;
+      let idx = pitIdx;
+      let step = 0;
+      while (seeds > 0) {
+        idx = (idx + 1) % 14;
+        if (idx === skipStore) continue;
+        board[idx]++;
+        seeds--;
+        render();
+        highlightPitDom(idx);
+        if (window.playSfx) window.playSfx('step', step++);
+        await new Promise(res => setTimeout(res, initialSeeds > 13 ? 95 : 150));
+      }
+
+      highlightPitDom(-1);
+      isAnimating = false;
+
+      const extraTurn = (isPlayer && idx === 6) || (!isPlayer && idx === 13);
+      let capturedMsg = '';
+      let capturedCount = 0;
+      const ownSide = isPlayer ? (idx >= 0 && idx <= 5) : (idx >= 7 && idx <= 12);
+      if (ownSide && board[idx] === 1) {
+        const opp = 12 - idx;
+        if (board[opp] > 0) {
+          capturedCount = board[opp] + 1;
+          board[isPlayer ? 6 : 13] += capturedCount;
+          board[opp] = 0;
+          board[idx] = 0;
+          capturedMsg = isPlayer ? ` 🎯 Você capturou ${capturedCount} sementes!` : ` 🤖 A IA capturou ${capturedCount} sementes!`;
+        }
+      }
+
+      if (window.playSfx) window.playSfx((extraTurn || capturedMsg) ? 'bonus' : 'click');
+      render();
+      if (isPlayer) {
+        if (window.pipaMoveMade) window.pipaMoveMade();
+        growTree(true);
+      } else {
+        growTree(false);
+      }
+
+      const q = Math.floor(initialSeeds / 13);
+      const r = initialSeeds % 13;
+
+      if (isPlayer && !puzzleMode) {
+        const gain = board[6] - startStore;
+        if (!bestMove || gain > bestMove.gain) {
+          const what = [extraTurn ? 'jogada bônus' : '', capturedCount ? `captura de ${capturedCount}` : ''].filter(Boolean).join(' e ');
+          bestMove = { gain, desc: `Cova ${pitIdx} com ${initialSeeds} sementes (${initialSeeds} = 13 × ${q} + ${r})${what ? ': ' + what : ''}, +${gain} no armazém.` };
+        }
+      }
+
+      const continueFlow = () => afterSow(isPlayer, extraTurn, capturedMsg, pitIdx, initialSeeds, q, r);
+
+      if (isPlayer && predictionState && predictionState.stage === 'testing') {
+        predictionState.after = continueFlow;
+        finishPredictionCompare(pitIdx, initialSeeds, idx, startStore);
+        return;
+      }
+      continueFlow();
+    }
+
+    function afterSow(isPlayer, extraTurn, capturedMsg, pitIdx, S, q, r) {
+      if (puzzleMode && isPlayer) {
+        puzzleTurn.moves.push(pitIdx);
+        if (extraTurn) puzzleTurn.bonuses++;
+        if (capturedMsg) puzzleTurn.captures++;
+        const turnOver = !extraTurn || sideEmpty(board, true) || puzzleTurn.moves.length >= activePuzzle.maxDepth;
+        if (!turnOver) {
+          setStatus(`⭐ Jogada bônus! (${S} = 13 × ${q} + ${r}) Continue o seu turno.`);
+          return;
+        }
+        evaluatePuzzle();
+        return;
+      }
+
+      if (checkEnd()) return;
+
+      if (extraTurn) {
+        if (isPlayer) {
+          updateInspector(null);
+          setStatus(`⭐ Jogada bônus! ${S} = 13 × ${q} + ${r} levou a última semente ao armazém. Jogue de novo.`);
+        } else {
+          setStatus('🤖 A IA caiu no armazém dela e joga de novo...');
+          setTimeout(cpuTurn, 900);
+        }
+        return;
+      }
+
+      if (isPlayer) {
+        turn = 'c';
+        updateInspector(null);
+        setStatus(`Semeadura concluída!${capturedMsg} Vez da IA...`);
+        setTimeout(cpuTurn, 950);
+      } else {
+        turn = 'p';
+        render();
+        setStatus(`A IA semeou.${capturedMsg} Sua vez: toque numa cova de baixo.`);
+      }
+    }
+
+    function cpuTurn() {
+      if (gameOver || turn !== 'c' || puzzleMode) return;
+      const diff = window.getAiDifficulty ? window.getAiDifficulty() : 'estrategista';
+      const valid = [];
+      for (let i = 7; i <= 12; i++) if (board[i] > 0) valid.push(i);
+      if (valid.length === 0) { checkEnd(); return; }
+      const rnd = () => (window.gameRand ? window.gameRand() : Math.random());
+
+      let chosen = valid[0];
+      if (diff === 'aprendiz') {
+        chosen = valid[Math.floor(rnd() * valid.length)];
+      } else {
+        let bestScore = -Infinity;
+        valid.forEach(i => {
+          const info = sowSim(board, i);
+          let sc = rnd();
+          if (info.bonus) sc += 25;
+          sc += info.capture * 3;
+          if (diff === 'mestre') {
+            // estilo "bloqueador": evita deixar capturas para o estudante
+            let threat = 0;
+            for (let p = 0; p <= 5; p++) if (info.board[p] > 0) threat = Math.max(threat, sowSim(info.board, p).capture);
+            sc -= threat * 2;
+            sc += info.seeds * 0.2;
+          }
+          if (sc > bestScore) { bestScore = sc; chosen = i; }
+        });
+      }
+      sowFrom(chosen);
+    }
+
+    function checkEnd() {
+      const pSum = board.slice(0, 6).reduce((a, b) => a + b, 0);
+      const cSum = board.slice(7, 13).reduce((a, b) => a + b, 0);
+      if (pSum !== 0 && cSum !== 0) return false;
+      board[6] += pSum;
+      board[13] += cSum;
+      for (let i = 0; i < 6; i++) board[i] = 0;
+      for (let i = 7; i < 13; i++) board[i] = 0;
+      gameOver = true;
+      render();
+      const p = board[6];
+      const c = board[13];
+      let result = 'draw';
+      if (p > c) {
+        result = 'win';
+        setStatus(`🏆 Vitória! Você venceu por ${p} a ${c} sementes.`);
+      } else if (c > p) {
+        result = 'loss';
+        setStatus(`🤖 A IA venceu por ${c} a ${p} sementes. Que tal uma revanche?`);
+      } else {
+        setStatus(`🤝 Empate em ${p} sementes!`);
+      }
+      if (window.pipaEndMatch) {
+        window.pipaEndMatch({
+          result,
+          detail: `Seu armazém: <strong>${p}</strong> • IA: <strong>${c}</strong> (de ${seedsPerPit * 12} sementes)`,
+          best: bestMove ? bestMove.desc : '',
+          rematch: initGame
+        });
+      }
+      return true;
+    }
+
+    /* ================= INSPETOR (COMEÇA FECHADO) ================= */
+    function toggleMentalBlindMode() {
+      if (window.playSfx) window.playSfx('click');
+      mentalBlindMode = !mentalBlindMode;
+      revealedPit = null;
+      document.getElementById('btnMentalBlind').textContent = mentalBlindMode ? '🔒 Inspetor fechado' : '🔓 Inspetor aberto';
+      updateInspector(inspectedPit);
+    }
+
+    function revealPit(pitIdx) {
+      revealedPit = pitIdx;
+      if (window.playSfx) window.playSfx('click');
+      updateInspector(pitIdx);
+    }
+
+    function updateInspector(pitIdx) {
+      inspectedPit = pitIdx;
+      refreshHighlights();
+      const box = document.getElementById('euclidInspector');
+      if (pitIdx === null || board[pitIdx] === 0 || predictionState) {
+        box.innerHTML = `<span>🧮 <strong>Inspetor:</strong> toque e segure (ou passe o mouse) numa cova sua para ver S. ${mentalBlindMode ? 'Ele começa <strong>fechado</strong>: faça a conta primeiro e depois confira.' : ''}</span>`;
+        return;
+      }
+      const info = sowSim(board, pitIdx);
+      if (mentalBlindMode && revealedPit !== pitIdx) {
+        box.innerHTML = `
+          <div>🧮 <strong>Cova ${pitIdx}: S = ${info.seeds} sementes.</strong> Faça <code>${info.seeds} ÷ 13</code> e conte as casas. Onde cai a última?</div>
+          <button type="button" class="btn btn-outline" style="padding:6px 12px;font-size:0.84rem;" onclick="revealPit(${pitIdx})">🔍 Conferir</button>
+        `;
+        return;
+      }
+      let alertHtml = '';
+      if (info.bonus) alertHtml = `<span class="badge badge-both">⭐ jogada bônus</span>`;
+      else if (info.capture > 0) alertHtml = `<span class="badge badge-6">🎯 captura de ${info.capture}</span>`;
+      box.innerHTML = `
+        <div>🧮 <strong>Cova ${pitIdx}:</strong> <code>${info.seeds} = 13 × ${info.q} + ${info.r}</code> → ${info.q} volta(s) + ${info.r} casa(s) → <strong>${cellName(info.last)}</strong> ${alertHtml}</div>
+      `;
+    }
+
+    window.mancalaHighlight = function () {
+      document.querySelectorAll('.pit.hint-glow').forEach(el => el.classList.remove('hint-glow'));
+      const row = document.getElementById('playerRow');
+      let found = 0;
+      for (let p = 0; p <= 5; p++) {
+        if (board[p] <= 0) continue;
+        const r = sowSim(board, p);
+        if (r.bonus || r.capture > 0) { row.children[p]?.classList.add('hint-glow'); found++; }
+      }
+      if (!found && window.pipaToast) window.pipaToast('Agora nenhuma cova dá bônus ou captura: pense na defesa!');
+      setTimeout(() => document.querySelectorAll('.pit.hint-glow').forEach(el => el.classList.remove('hint-glow')), 3500);
+    };
+
+    /* ================= TRILHA DE 15 QUEBRA-CABEÇAS ================= */
+    const LEVELS = ['Executar a regra', 'Antecipar a consequência', 'Planejar contra a IA'];
+    const TRAIL = [
+      { type: 'bonus1', level: 0, title: 'Pouso no armazém' },
+      { type: 'capture', level: 0, title: 'Primeira captura' },
+      { type: 'bonusLap', level: 0, title: 'Volta completa + resto' },
+      { type: 'lap13', level: 0, title: 'Treze sementes' },
+      { type: 'inverse1', level: 0, title: 'Quantas eram?' },
+      { type: 'chain2', level: 1, title: 'Dois bônus seguidos' },
+      { type: 'captureMax', level: 1, title: 'A maior captura' },
+      { type: 'bonusCapture', level: 1, title: 'Bônus e depois captura' },
+      { type: 'storeTarget', level: 1, title: 'Encher o armazém' },
+      { type: 'inverse2', level: 1, title: 'Duas voltas escondidas' },
+      { type: 'defend', level: 2, title: 'Fechar a porta' },
+      { type: 'denyBonus', level: 2, title: 'Sem bônus para a IA' },
+      { type: 'storeTarget', level: 2, title: 'Turno perfeito' },
+      { type: 'defendGain', level: 2, title: 'Ganhar e proteger' },
+      { type: 'chain3', level: 2, title: 'Três bônus seguidos' }
+    ];
+
+    const rnd = () => Math.random(); // quebra-cabeças não usam a semente da turma
+    const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+
+    function randomBoard(opts = {}) {
+      const b = new Array(14).fill(0);
+      for (let i = 0; i <= 5; i++) b[i] = rnd() < (opts.emptyP || 0.25) ? 0 : ri(1, opts.maxP || 7);
+      for (let i = 7; i <= 12; i++) b[i] = rnd() < 0.2 ? 0 : ri(1, opts.maxC || 6);
+      b[6] = ri(4, 18);
+      b[13] = ri(4, 18);
+      return b;
+    }
+
+    function firstMovesWhere(leaves, pred) {
+      const set = new Set();
+      leaves.forEach(l => { if (pred(l)) set.add(l.seq[0]); });
+      return set;
+    }
+
+    function genPuzzle(spec) {
+      for (let tries = 0; tries < 2500; tries++) {
+        const p = buildCandidate(spec);
+        if (p) return p;
+      }
+      for (let tries = 0; tries < 2500; tries++) {
+        const p = buildCandidate({ type: 'bonus1' });
+        if (p) return p;
+      }
+      const b = [1, 3, 0, 2, 5, 0, 10, 2, 3, 1, 4, 2, 1, 9];
+      return { kind: 'board', board: b, pred: l => sowSim(b, l.seq[0]).bonus, goal: 'Faça a última semente cair no <strong>seu armazém</strong>.', hint: 'Compare sementes e distância até o armazém (6 − cova).', maxDepth: 3, solutionFirst: [3] };
+    }
+
+    function buildCandidate(spec, force) {
+      const t = spec.type;
+      if (t === 'inverse1' || t === 'inverse2') {
+        const pit = ri(0, 5);
+        const q = t === 'inverse1' ? 1 : 2;
+        const landing = t === 'inverse1' ? 6 : ri(0, 12);
+        let r = ((landing - pit) % 13 + 13) % 13;
+        if (r === 0 && t === 'inverse1') return null;
+        const S = 13 * q + r;
+        const b = randomBoard();
+        b[pit] = S;
+        return {
+          kind: 'inverse', board: b, pit, answer: S, landing, maxDepth: 1,
+          goal: `A Cova ${pit} está escondida (?). Ela tinha entre ${13 * q + 1} e ${13 * q + 13} sementes, e a última caiu em <strong>${cellName(landing)}</strong> (marcado em verde). Quantas sementes havia?`,
+          hint: `Da Cova ${pit} até ${cellName(landing)} são ${r} casa(s) (sem contar o armazém da IA). Então S = 13 × ${q} + ${r}.`
+        };
+      }
+      const b = randomBoard(t === 'bonusLap' || t === 'lap13' || t === 'storeTarget' ? { maxP: 6 } : {});
+      if (t === 'bonusLap') { const i = ri(0, 5); b[i] = 13 + (6 - i); }
+      if (t === 'lap13') { const i = ri(0, 5); b[i] = 13; }
+      const nonEmpty = b.slice(0, 6).filter(v => v > 0).length;
+      if (nonEmpty < 3) return null;
+      // Metas que dependem só da 1ª jogada terminam a avaliação logo após ela.
+      const firstMoveOnly = ['bonus1', 'capture', 'bonusLap', 'lap13'].includes(t);
+      const depth = firstMoveOnly ? 1 : (t === 'chain3' ? 4 : 3);
+      const leaves = turnOutcomes(b, depth);
+      let pred = null;
+      let goal = '';
+      let hint = '';
+      let maxSol = 1;
+      const maxGain = Math.max(...leaves.map(l => l.gain));
+      const maxCap = Math.max(...leaves.map(l => l.captures > 0 ? l.board[6] - b[6] : 0));
+      switch (t) {
+        case 'bonus1':
+          pred = l => sowSim(b, l.seq[0]).bonus;
+          goal = 'Faça a última semente cair no <strong>seu armazém</strong> (jogada bônus).';
+          hint = 'Para cada cova, compare as sementes com a distância até o armazém: 6 − número da cova.';
+          if (leaves.some(l => sowSim(b, l.seq[0]).capture > 0)) return null;
+          break;
+        case 'capture':
+          pred = l => sowSim(b, l.seq[0]).capture > 0;
+          goal = 'Faça uma <strong>captura</strong> com a sua primeira jogada.';
+          hint = 'Procure uma cova sua vazia com sementes na frente. Qual cova leva a última semente até ela?';
+          if (leaves.some(l => sowSim(b, l.seq[0]).bonus)) return null;
+          break;
+        case 'bonusLap':
+          pred = l => sowSim(b, l.seq[0]).bonus && b[l.seq[0]] >= 13;
+          goal = 'Uma cova tem mais de 13 sementes. Use-a para cair no <strong>seu armazém</strong>.';
+          hint = 'S = 13 × 1 + r: depois da volta completa, faltam r casas. Qual cova tem r igual à distância até o armazém?';
+          if (leaves.filter(l => sowSim(b, l.seq[0]).bonus).some(l => b[l.seq[0]] < 13)) return null;
+          break;
+        case 'lap13':
+          pred = l => sowSim(b, l.seq[0]).capture > 0 && b[l.seq[0]] === 13;
+          goal = 'Use a cova com <strong>13 sementes</strong> para fazer uma captura.';
+          hint = '13 = 13 × 1 + 0: resto 0, a última semente volta para a cova de saída, que estava vazia.';
+          if (leaves.some(l => sowSim(b, l.seq[0]).capture > 0 && b[l.seq[0]] !== 13)) return null;
+          break;
+        case 'chain2':
+          pred = l => l.bonuses >= 2;
+          goal = 'Consiga <strong>2 jogadas bônus seguidas</strong> neste turno.';
+          hint = 'Comece pela cova mais perto do armazém que dá bônus: assim a outra não muda.';
+          maxSol = 2;
+          break;
+        case 'chain3':
+          pred = l => l.bonuses >= 3;
+          goal = 'Consiga <strong>3 jogadas bônus seguidas</strong> neste turno.';
+          hint = 'A ordem importa: jogue primeiro a cova que não "passa" pelas outras.';
+          maxSol = 2;
+          break;
+        case 'captureMax':
+          if (maxCap < 4) return null;
+          pred = l => l.captures > 0 && l.board[6] - b[6] >= maxCap;
+          goal = `Faça a <strong>maior captura possível</strong>: ganhe pelo menos ${maxCap} sementes no armazém neste turno.`;
+          hint = 'Compare as capturas possíveis: some a semente que cai + as sementes da cova da frente.';
+          maxSol = 2;
+          break;
+        case 'bonusCapture':
+          pred = l => l.bonuses >= 1 && l.captures >= 1;
+          goal = 'No mesmo turno, faça uma <strong>jogada bônus e depois uma captura</strong>.';
+          hint = 'Primeiro caia no armazém. Depois veja qual cova agora leva a uma cova sua vazia.';
+          maxSol = 2;
+          if (leaves.every(l => !(l.bonuses >= 1 && l.captures >= 1))) return null;
+          break;
+        case 'storeTarget': {
+          const target = b[6] + maxGain;
+          if (maxGain < 5) return null;
+          pred = l => l.board[6] >= target;
+          goal = `Termine o turno com <strong>${target} ou mais</strong> sementes no seu armazém (agora: ${b[6]}).`;
+          hint = 'Bônus primeiro, captura no fim: cada jogada bônus muda as covas seguintes.';
+          maxSol = 2;
+          break;
+        }
+        case 'defend':
+          if (!cpuCanCapture(b)) return null;
+          pred = l => !cpuCanCapture(l.board);
+          goal = 'A IA ameaça uma captura. Escolha seu turno de forma que, depois dele, <strong>a IA não consiga capturar</strong>.';
+          hint = 'Veja qual cova da IA faria a captura e onde ela cairia. Você pode encher a cova vazia dela ou esvaziar a sua cova ameaçada.';
+          maxSol = 2;
+          break;
+        case 'denyBonus':
+          if (!cpuCanBonus(b)) return null;
+          pred = l => !cpuCanBonus(l.board);
+          goal = 'A IA tem uma jogada bônus. Depois do seu turno, ela <strong>não pode ter nenhuma jogada bônus</strong>.';
+          hint = 'Uma semente a mais na cova certa da IA muda a conta dela: ela passa do armazém.';
+          maxSol = 2;
+          break;
+        case 'defendGain':
+          if (!cpuCanCapture(b)) return null;
+          pred = l => (l.captures >= 1 || l.bonuses >= 1) && !cpuCanCapture(l.board);
+          goal = 'Ganhe alguma coisa (bônus ou captura) <strong>e</strong> deixe a IA sem captura depois.';
+          hint = 'Liste suas jogadas que ganham algo. Para cada uma, olhe a resposta da IA.';
+          maxSol = 2;
+          break;
+        default:
+          return null;
+      }
+      const sol = firstMovesWhere(leaves, pred);
+      if (!force && (sol.size === 0 || sol.size > maxSol)) return null;
+      if (!force && sol.size >= nonEmpty) return null;
+      return { kind: 'board', board: b, pred, goal, hint, maxDepth: depth, solutionFirst: [...sol] };
+    }
+
+    function loadTrailPuzzle(idx, regenerate) {
+      if (isAnimating) return;
+      currentPuzzleIdx = ((idx % TRAIL.length) + TRAIL.length) % TRAIL.length;
+      const spec = TRAIL[currentPuzzleIdx];
+      if (regenerate || !activePuzzle || activePuzzle.trailIdx !== currentPuzzleIdx) {
+        activePuzzle = Object.assign(genPuzzle(spec), { trailIdx: currentPuzzleIdx, spec });
+      }
+      startPuzzleBoard();
+    }
+
+    function startPuzzleBoard() {
+      if (window.playSfx) window.playSfx('click');
+      closePredictPanel();
+      predictionState = null;
+      board = activePuzzle.board.slice();
+      turn = 'p';
+      gameOver = false;
+      puzzleMode = true;
+      inspectedPit = null;
+      revealedPit = null;
+      hiddenPit = activePuzzle.kind === 'inverse' ? activePuzzle.pit : null;
+      extraMarks = [];
+      puzzleTurn = { moves: [], bonuses: 0, captures: 0, startBoard: board.slice() };
+      render();
+      updateInspector(null);
+      renderMatePanel();
+      if (activePuzzle.kind === 'inverse') {
+        markCell(activePuzzle.landing, 'actual-mark');
+        setStatus('♟️ Quebra-cabeça: descubra quantas sementes havia na cova escondida.');
+      } else {
+        setStatus('♟️ Quebra-cabeça carregado! Leia a meta abaixo e jogue no tabuleiro.');
+      }
+      document.getElementById('matePuzzleFeedback').textContent = '';
+      document.getElementById('matePuzzleHint').style.display = 'none';
+      document.querySelector('.mancala-board').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    function nextMatePuzzle() {
+      loadTrailPuzzle(currentPuzzleIdx + 1, true);
+    }
+
+    function showPuzzleHint() {
+      if (!activePuzzle) { loadTrailPuzzle(currentPuzzleIdx, true); }
+      const h = document.getElementById('matePuzzleHint');
+      h.textContent = '💡 ' + activePuzzle.hint;
+      h.style.display = 'block';
+    }
+
+    function markTrailSolved(firstTry) {
+      const idx = activePuzzle.trailIdx;
+      const isNew = idx !== undefined && !trailSolved.has(idx);
+      if (idx !== undefined) {
+        trailSolved.add(idx);
+        localStorage.setItem('pipa6_mancala_trail', JSON.stringify([...trailSolved]));
+      }
+      if (isNew && window.addLogicPoints) window.addLogicPoints(firstTry ? 2 : 1, `Quebra-cabeça ${idx + 1} (Mancala)`);
+      if (window.logSkill) window.logSkill(`Quebra-cabeça: ${LEVELS[(activePuzzle.spec || {}).level || 0]}`, true);
+      if (window.playSfx) window.playSfx('win');
+      if (window.launchConfetti) window.launchConfetti();
+      return isNew;
+    }
+
+    function evaluatePuzzle() {
+      gameOver = true;
+      const fb = document.getElementById('matePuzzleFeedback');
+      const sb = puzzleTurn.startBoard;
+      const leaf = { seq: puzzleTurn.moves, board: board.slice(), bonuses: puzzleTurn.bonuses, captures: puzzleTurn.captures, gain: board[6] - sb[6] };
+      const ok = activePuzzle.pred(leaf);
+      if (ok) {
+        const isNew = markTrailSolved(!activePuzzle.failedOnce);
+        fb.style.color = '#4ade80';
+        fb.textContent = `🏆 Resolvido! Jogadas: ${puzzleTurn.moves.map(m => 'Cova ' + m).join(' → ')}.${isNew ? ' (+🧠)' : ''}`;
+        setStatus('🏆 Quebra-cabeça resolvido! Toque em "Próximo →" para continuar a trilha.');
+      } else {
+        activePuzzle.failedOnce = true;
+        if (window.logSkill) window.logSkill(`Quebra-cabeça: ${LEVELS[(activePuzzle.spec || {}).level || 0]}`, false, 'Meta do quebra-cabeça não cumprida');
+        if (window.playSfx) window.playSfx('error');
+        fb.style.color = '#fca5a5';
+        fb.textContent = `❌ Ainda não. Você jogou ${puzzleTurn.moves.map(m => 'Cova ' + m).join(' → ')}. Toque em "Carregar" para tentar com novos números, ou peça uma dica.`;
+        setStatus('⚠️ A meta não foi cumprida. Veja o retorno abaixo do tabuleiro.');
+      }
+      renderMatePanel(true);
+    }
+
+    function checkInversePuzzle() {
+      if (!activePuzzle || activePuzzle.kind !== 'inverse') return;
+      const v = Number(document.getElementById('inverseInput').value);
+      const fb = document.getElementById('matePuzzleFeedback');
+      if (v === activePuzzle.answer) {
+        hiddenPit = null;
+        render();
+        const isNew = markTrailSolved(!activePuzzle.failedOnce);
+        const q = Math.floor(v / 13), r = v % 13;
+        fb.style.color = '#4ade80';
+        fb.textContent = `🏆 Isso! ${v} = 13 × ${q} + ${r}.${isNew ? ' (+🧠)' : ''}`;
+        renderMatePanel(true);
+      } else {
+        activePuzzle.failedOnce = true;
+        if (window.playSfx) window.playSfx('error');
+        let why = 'Confira a contagem de casas.';
+        if (v % 13 === activePuzzle.answer % 13) why = 'O resto está certo, mas o número de voltas não: veja o intervalo dado.';
+        else if (v === activePuzzle.answer + 1 || v === activePuzzle.answer - 1) why = 'Errou por 1: a primeira semente vai para a casa SEGUINTE à cova.';
+        if (window.logSkill) window.logSkill('Resto ao contrário (S = 13q + r)', false, why.split(':')[0]);
+        fb.style.color = '#fca5a5';
+        fb.textContent = `❌ ${v} não dá certo. ${why}`;
+      }
+    }
+
+    function renderMatePanel(keepFeedback) {
+      const pillsRow = document.getElementById('puzzlePillsRow');
+      pillsRow.innerHTML = TRAIL.map((p, idx) => {
+        const isAct = idx === currentPuzzleIdx;
+        const isSol = trailSolved.has(idx);
+        return `<button type="button" class="puzzle-pill ${isAct ? 'active' : ''} ${isSol ? 'solved' : ''}" onclick="loadTrailPuzzle(${idx}, true)" title="${LEVELS[p.level]}">${isSol ? '✅' : idx + 1}</button>`;
+      }).join('');
+      document.getElementById('trailProgressBadge').textContent = `${trailSolved.size}/15 resolvidos`;
+
+      const spec = TRAIL[currentPuzzleIdx];
+      document.getElementById('matePuzzleLevel').textContent = `Nível ${spec.level + 1}: ${LEVELS[spec.level]}`;
+      document.getElementById('matePuzzleHeading').textContent = `${currentPuzzleIdx + 1}. ${spec.title}`;
+      document.getElementById('matePuzzleBadge').textContent = trailSolved.has(currentPuzzleIdx) ? '✅ resolvido' : 'a resolver';
+      const showing = activePuzzle && activePuzzle.trailIdx === currentPuzzleIdx;
+      document.getElementById('matePuzzleDesc').innerHTML = showing
+        ? activePuzzle.goal
+        : 'Toque em "🎲 Carregar no tabuleiro": os números são sorteados a cada tentativa.';
+      document.getElementById('mateInverseRow').style.display = showing && activePuzzle.kind === 'inverse' ? 'flex' : 'none';
+      if (!keepFeedback && !showing) document.getElementById('matePuzzleFeedback').textContent = '';
+      document.getElementById('mateBoardCard').classList.toggle('solved', trailSolved.has(currentPuzzleIdx));
+
+      document.getElementById('mateModeStatus').innerHTML = puzzleMode
+        ? `<strong>Modo:</strong> <span style="color:#fde047;">♟️ quebra-cabeça ${activePuzzle && activePuzzle.trailIdx !== undefined ? activePuzzle.trailIdx + 1 : '(código)'}</span>`
+        : `<strong>Modo:</strong> 🌱 partida contra a IA. Os quebra-cabeças usam o mesmo tabuleiro.`;
+      renderEuclidDrill();
+    }
+
+    /* ================= CONTA RÁPIDA (NÚMEROS NOVOS A CADA VEZ) ================= */
+    function newDrill() {
+      const pit = ri(0, 5);
+      const S = ri(14, 40);
+      drill = { pit, S, q: Math.floor(S / 13), r: S % 13, landing: (pit + S) % 13 };
+    }
+
+    function renderEuclidDrill() {
+      if (!drill) newDrill();
+      document.getElementById('euclidDrillPrompt').innerHTML = `A <strong>Cova ${drill.pit}</strong> tem <strong>S = ${drill.S}</strong> sementes. Calcule q e r, e diga em que casa cai a última (0 a 5 = suas covas, 6 = seu armazém, 7 a 12 = covas da IA).`;
+    }
+
+    function nextEuclidDrill() {
+      if (window.playSfx) window.playSfx('click');
+      newDrill();
+      ['drillQInput', 'drillRInput', 'drillLInput'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('euclidDrillFb').textContent = '';
+      renderEuclidDrill();
+    }
+
+    function checkEuclidDrill() {
+      const qRaw = document.getElementById('drillQInput').value;
+      const rRaw = document.getElementById('drillRInput').value;
+      const lRaw = document.getElementById('drillLInput').value;
+      const fb = document.getElementById('euclidDrillFb');
+      if (qRaw === '' || rRaw === '' || lRaw === '') {
+        fb.style.color = '#fde047';
+        fb.textContent = 'Preencha q, r e a casa.';
+        return;
+      }
+      const q = Number(qRaw), r = Number(rRaw), l = Number(lRaw);
+      const okQR = q === drill.q && r === drill.r;
+      const okL = l === drill.landing;
+      if (okQR && okL) {
+        let pts = '';
+        if (drillsRewarded < 3 && !drill.missed) {
+          drillsRewarded++;
+          if (window.addLogicPoints) window.addLogicPoints(1, 'Conta rápida (Mancala)');
+          pts = ' (+1 🧠)';
+        }
+        if (window.logSkill) window.logSkill('Divisão por 13', true);
+        if (window.playSfx) window.playSfx('bonus');
+        fb.style.color = '#4ade80';
+        fb.textContent = `✅ ${drill.S} = 13 × ${drill.q} + ${drill.r}; Cova ${drill.pit} + ${drill.r} → casa ${drill.landing}.${pts} Toque em "Novos números" para outra.`;
+      } else {
+        drill.missed = true;
+        if (window.playSfx) window.playSfx('error');
+        let why = `Lembre: ${drill.S} = 13 × q + r com 0 ≤ r ≤ 12.`;
+        if (!okQR && q * 14 + r === drill.S) why = 'Você dividiu por 14. A volta tem 13 casas (o armazém da IA é pulado).';
+        else if (okQR && !okL) why = `q e r certos! Agora conte ${drill.r} casa(s) depois da Cova ${drill.pit}. Passou da casa 12? Volte para a 0.`;
+        if (window.logSkill) window.logSkill('Divisão por 13', false, why.split('.')[0]);
+        fb.style.color = '#fca5a5';
+        fb.textContent = `❌ ${why}`;
+      }
+    }
+
+    /* ================= MODO CRIADOR ================= */
+    function toggleCreatorEdit() {
+      creatorEditing = !creatorEditing;
+      document.body.classList.toggle('mancala-editing', creatorEditing);
+      document.getElementById('btnCreatorEdit').textContent = creatorEditing ? '✅ Terminar edição' : '✏️ Editar tabuleiro';
+      if (creatorEditing) {
+        puzzleMode = true;
+        gameOver = true;
+        activePuzzle = null;
+        hiddenPit = null;
+        setStatus('🛠️ Editando: toque nas casas para pôr (ou tirar) sementes.');
+      } else {
+        setStatus('🛠️ Tabuleiro pronto. Escolha a meta e gere o código.');
+      }
+      render();
+    }
+
+    function toggleCreatorSign() {
+      creatorSign = -creatorSign;
+      document.getElementById('btnCreatorSign').textContent = creatorSign > 0 ? '＋ adicionar' : '− tirar';
+    }
+
+    function clearCreatorBoard() {
+      if (!creatorEditing) toggleCreatorEdit();
+      board = new Array(14).fill(0);
+      render();
+    }
+
+    function editCell(cell) {
+      board[cell] = Math.max(0, Math.min(60, board[cell] + creatorSign));
+      if (window.playSfx) window.playSfx('click');
+      render();
+    }
+
+    const CREATOR_GOALS = {
+      B: { text: 'Faça a última semente cair no <strong>seu armazém</strong>.', pred: (l, b0) => sowSim(b0, l.seq[0]).bonus },
+      C: { text: 'Faça uma <strong>captura</strong> neste turno.', pred: (l) => l.captures >= 1 },
+      D: { text: 'Consiga <strong>2 jogadas bônus seguidas</strong>.', pred: (l) => l.bonuses >= 2 },
+      S: { text: 'Chegue ao <strong>maior armazém possível</strong> neste turno.', pred: null }
+    };
+
+    function makeCreatorCode() {
+      const fb = document.getElementById('creatorFb');
+      const goalKey = document.getElementById('creatorGoal').value;
+      const leaves = turnOutcomes(board, 3);
+      if (!leaves.length) { fb.style.color = '#fca5a5'; fb.textContent = 'Coloque sementes nas suas covas (fileira de baixo).'; return; }
+      const maxStore = Math.max(...leaves.map(l => l.board[6]));
+      const pred = goalKey === 'S' ? (l) => l.board[6] >= maxStore : (l) => CREATOR_GOALS[goalKey].pred(l, board);
+      const sol = firstMovesWhere(leaves, pred);
+      if (sol.size === 0) { fb.style.color = '#fca5a5'; fb.textContent = 'Esse quebra-cabeça não tem solução. Mude as sementes ou a meta.'; return; }
+      const code = 'MC' + goalKey + board.map(v => v.toString(36).padStart(2, '0')).join('').toUpperCase();
+      document.getElementById('creatorCodeInput').value = code;
+      navigator.clipboard?.writeText(code).catch(() => {});
+      if (creatorEditing) toggleCreatorEdit();
+      fb.style.color = '#4ade80';
+      fb.textContent = `✅ Código: ${code} (copiado). ${sol.size === 1 ? 'Só uma cova começa a solução: desafio difícil!' : `${sol.size} covas podem começar a solução.`}`;
+    }
+
+    function loadCreatorCode() {
+      const fb = document.getElementById('creatorFb');
+      const raw = (document.getElementById('creatorCodeInput').value || '').trim().toUpperCase();
+      const m = raw.match(/^MC([BCDS])([0-9A-Z]{28})$/);
+      if (!m) { fb.style.color = '#fca5a5'; fb.textContent = 'Código inválido. Ele começa com MC e tem 31 caracteres.'; return; }
+      const b = [];
+      for (let i = 0; i < 14; i++) b.push(parseInt(m[2].substr(i * 2, 2), 36));
+      const goalKey = m[1];
+      const leaves = turnOutcomes(b, 3);
+      const maxStore = leaves.length ? Math.max(...leaves.map(l => l.board[6])) : b[6];
+      const pred = goalKey === 'S' ? (l) => l.board[6] >= maxStore : (l) => CREATOR_GOALS[goalKey].pred(l, b);
+      if (creatorEditing) toggleCreatorEdit();
+      activePuzzle = {
+        kind: 'board', board: b, pred, maxDepth: 3, trailIdx: undefined,
+        goal: goalKey === 'S' ? `Chegue a <strong>${maxStore}</strong> sementes no seu armazém neste turno.` : CREATOR_GOALS[goalKey].text,
+        hint: 'Teste mentalmente cada cova com S = 13 × q + r antes de jogar.'
+      };
+      startPuzzleBoard();
+      document.getElementById('matePuzzleDesc').innerHTML = `🔗 Código de colega: ${activePuzzle.goal}`;
+      fb.style.color = '#93c5fd';
+      fb.textContent = 'Quebra-cabeça do colega carregado no tabuleiro.';
+    }
+
+    /* ================= DESENHO ================= */
+    function renderSeedsDots(count) {
+      const n = Math.min(count, 16);
+      let html = '<div class="seeds-dots">';
+      for (let k = 0; k < n; k++) html += '<span class="seed-dot"></span>';
+      return html + '</div>';
+    }
+
+    function treeFor(n) {
+      const total = seedsPerPit * 12;
+      if (n >= total / 2) return '🌳🍊';
+      if (n >= total / 4) return '🌳';
+      if (n >= total / 8) return '🌿';
+      return '🌱';
+    }
+
+    let lastTrees = { p: '', c: '' };
+    let extraMarks = []; // marcas que sobrevivem ao redesenho: { cell, cls }
+    function growTree(player) {
+      const el = document.getElementById(player ? 'treePlayer' : 'treeCpu');
+      if (!el) return;
+      el.classList.remove('grow');
+      void el.offsetWidth;
+      el.classList.add('grow');
+    }
+
+    function render() {
+      document.getElementById('storePlayer').textContent = board[6];
+      document.getElementById('storeCpu').textContent = board[13];
+      const tp = treeFor(board[6]);
+      const tc = treeFor(board[13]);
+      if (tp !== lastTrees.p) { document.getElementById('treePlayer').textContent = tp; lastTrees.p = tp; }
+      if (tc !== lastTrees.c) { document.getElementById('treeCpu').textContent = tc; lastTrees.c = tc; }
+
+      const ps = document.getElementById('playerStoreBox');
+      const cs = document.getElementById('cpuStoreBox');
+      ps.onclick = () => handleStoreClick(6);
+      cs.onclick = () => handleStoreClick(13);
+
+      const cpuRow = document.getElementById('cpuRow');
+      cpuRow.innerHTML = '';
+      for (let i = 12; i >= 7; i--) {
+        const div = document.createElement('div');
+        div.className = 'pit';
+        div.innerHTML = `<span class="pit-num">${board[i]}</span>${renderSeedsDots(board[i])}<span class="pit-idx">IA ${i}</span>`;
+        const cell = i;
+        div.onclick = () => {
+          if (creatorEditing) { editCell(cell); return; }
+          if (predictionState && predictionState.stage === 'target') choosePredictionTarget(cell);
+        };
+        cpuRow.appendChild(div);
+      }
+
+      const pRow = document.getElementById('playerRow');
+      pRow.innerHTML = '';
+      for (let i = 0; i <= 5; i++) {
+        const div = document.createElement('div');
+        const isHidden = hiddenPit === i;
+        div.className = `pit player-pit ${isHidden ? 'hidden-count' : ''}`;
+        div.tabIndex = (turn === 'p' && !gameOver && board[i] > 0) ? 0 : -1;
+        div.setAttribute('role', 'button');
+        div.setAttribute('aria-label', isHidden ? `Cova ${i}, quantidade escondida` : `Cova ${i} com ${board[i]} sementes`);
+        div.onmouseenter = () => { if (turn === 'p' && !gameOver && !isAnimating && board[i] > 0 && !creatorEditing) updateInspector(i); };
+        div.onfocus = () => { if (turn === 'p' && !gameOver && !isAnimating && board[i] > 0 && !creatorEditing) updateInspector(i); };
+        div.onclick = () => {
+          if (creatorEditing) { editCell(i); return; }
+          if (hiddenPit !== null) return;
+          handlePitClick(i);
+        };
+        div.onkeydown = (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.onclick(); }
+        };
+        div.innerHTML = `<span class="pit-num">${isHidden ? '?' : board[i]}</span>${isHidden ? '' : renderSeedsDots(board[i])}<span class="pit-idx">Cova ${i}</span>`;
+        pRow.appendChild(div);
+      }
+      refreshHighlights();
+    }
+
+    // Atualiza só as classes (sem recriar as covas): evita "piscar" ao passar o mouse.
+    function refreshHighlights() {
+      const ps = document.getElementById('playerStoreBox');
+      const cs = document.getElementById('cpuStoreBox');
+      const pRow = document.getElementById('playerRow');
+      const cpuRow = document.getElementById('cpuRow');
+      const showLanding = inspectedPit !== null && board[inspectedPit] > 0 && (!mentalBlindMode || revealedPit === inspectedPit) && !predictionState;
+      const landingIdx = showLanding ? sowSim(board, inspectedPit).last : -1;
+      const cellEl = (cell) => cell === 6 ? ps : cell === 13 ? cs : cell <= 5 ? pRow.children[cell] : cpuRow.children[12 - cell];
+      [ps, cs, ...pRow.children, ...cpuRow.children].forEach(el => el && el.classList.remove('landing-target', 'inspected-pit', 'predict-mark', 'actual-mark'));
+      if (landingIdx >= 0) cellEl(landingIdx)?.classList.add('landing-target');
+      if (inspectedPit !== null) pRow.children[inspectedPit]?.classList.add('inspected-pit');
+      extraMarks.forEach(m => cellEl(m.cell)?.classList.add(m.cls));
+    }
+
+    function setStatus(msg) { document.getElementById('statusBanner').textContent = msg; }
+
+    /* ================= GAVETA: OPÇÕES E HISTÓRIA ================= */
+    function setSeedsPerPit(n) {
+      seedsPerPit = Number(n) === 6 ? 6 : 4;
+      localStorage.setItem('pipa6_mancala_seeds', String(seedsPerPit));
+      initGame();
+    }
+
+    function setPredictEnabled(on) {
+      predictEnabled = !!on;
+      localStorage.setItem('pipa6_mancala_predict', String(predictEnabled));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        if (!window.pipaAddDrawerSection) return;
+        window.pipaAddDrawerSection('drawerSecMancala', '🌱 Opções da Mancala', `
+          <label class="drawer-row">Sementes por cova
+            <select class="meta-select" onchange="setSeedsPerPit(this.value)">
+              <option value="4" ${seedsPerPit === 4 ? 'selected' : ''}>4 (48 no total)</option>
+              <option value="6" ${seedsPerPit === 6 ? 'selected' : ''}>6 (72, partida longa)</option>
+            </select>
+          </label>
+          <label class="drawer-row">Parar para prever nos momentos decisivos
+            <input type="checkbox" ${predictEnabled ? 'checked' : ''} onchange="setPredictEnabled(this.checked)">
+          </label>
+        `, { before: 'drawerSecMatch' });
+        window.pipaAddDrawerSection('drawerSecHistory', '🌍 De onde vem a Mancala', `
+          <p style="font-size:0.88rem;">"Mancala" é o nome de uma <strong>família de jogos de semeadura</strong> jogados há muitos séculos em quase toda a África, com tabuleiros de madeira, buracos cavados na terra e sementes, pedras ou conchas.</p>
+          <ul class="history-list" style="font-size:0.86rem;padding-left:18px;">
+            <li>🌍 <strong>África Ocidental:</strong> <em>Oware</em> ou <em>Awalé</em> (Gana, Costa do Marfim e vizinhos), com 2 fileiras de 6 covas.</li>
+            <li>🌍 <strong>África Oriental:</strong> <em>Bao</em> (Tanzânia, Quênia), com 4 fileiras de covas.</li>
+            <li>🌍 <strong>Uganda:</strong> <em>Omweso</em>, também com 4 fileiras.</li>
+            <li>🧭 Com a diáspora africana, jogos da família chegaram ao Caribe e às Américas.</li>
+            <li>🎲 A versão deste laboratório, <em>Kalah</em>, é uma variante moderna, criada no século XX a partir dessa família de jogos.</li>
+          </ul>
+          <p style="font-size:0.84rem;color:#475569;">Pergunta para a turma: por que um jogo de semear e colher faz sentido em sociedades agrícolas?</p>
+        `, { before: 'drawerSecMatch' });
+      }, 120);
+    });
+
+    initGame();
+  </script>
+</body>
+</html>
