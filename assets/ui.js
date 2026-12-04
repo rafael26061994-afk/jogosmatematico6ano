@@ -1,5 +1,5 @@
 /* =========================================================
-   LABORATÓRIO DIGITAL PIPA — 6º ANO (v12)
+   LABORATÓRIO DIGITAL PIPA — 6º ANO (v13)
    Acessibilidade (botão ♿ único), Caderno de Rascunho, Áudio,
    Medalhas, Estrelas, Selo de Mestre Lógico, Desafios embaralhados,
    Previsão (1 por jogada), Dica em 3 degraus, Semente da Turma,
@@ -1834,7 +1834,7 @@
     const refl = (document.getElementById('fichaReflection')?.value || '').trim() || '(sem explicação)';
     const statusTxt = (document.getElementById('statusBanner')?.innerText || '').trim();
     const seedInfo = window.getActiveClassSeed() || 'Modo Livre';
-    const record = `📘 FICHA DA PARTIDA — PIPA 6º ANO (v12)\nJogo: ${gameTitle}\nEstudante(s): ${names}\nNível IA: ${window.getAiDifficulty().toUpperCase()} | Semente: ${seedInfo}\nPontos de lógica na partida: ${sessionLogicPoints} 🧠\nResultado: ${statusTxt}\nEstratégia: ${refl}`;
+    const record = `📘 FICHA DA PARTIDA — PIPA 6º ANO (v13)\nJogo: ${gameTitle}\nEstudante(s): ${names}\nNível IA: ${window.getAiDifficulty().toUpperCase()} | Semente: ${seedInfo}\nPontos de lógica na partida: ${sessionLogicPoints} 🧠\nResultado: ${statusTxt}\nEstratégia: ${refl}`;
     navigator.clipboard?.writeText(record).then(() => {
       window.playSfx('success');
       alert('Ficha da partida copiada!');

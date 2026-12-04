@@ -1,4 +1,4 @@
-# 🎲 Jogos Matemáticos PIPA — 6º Ano (website para GitHub Pages — v12)
+# 🎲 Jogos Matemáticos PIPA — 6º Ano (website para GitHub Pages — v13)
 
 Website completo e autônomo com os **7 jogos digitais do 6º Ano** (Componente Curricular AFMAT02 — Jogos Matemáticos / Programa PIPA — SEE-MG / Metodologia Mind Lab):
 
@@ -54,13 +54,16 @@ Website completo e autônomo com os **7 jogos digitais do 6º Ano** (Componente 
 
 > Se você já publicou uma versão anterior, basta substituir os arquivos. Quem já abriu o site recebe a versão nova na próxima visita com internet.
 
-## 🛠️ Correções da versão 12 — encaixe com mouse e toque
-- **Formas e Cores (computador):** o movimento do mouse não recria mais as 484 casas do tabuleiro. Isso evitava que o navegador perdesse o clique durante a prévia. Agora, um clique do mouse encaixa imediatamente a peça quando a posição é válida; posições inválidas continuam bloqueadas.
-- **Formas e Cores (toque):** mantém a prévia e o botão “Confirmar Encaixe”, evitando jogadas acidentais em celulares e tablets.
-- **Equilíbrio (computador):** o Raio-X atualiza os destaques sem reconstruir a casa sob o cursor, preservando o clique de encaixe.
-- **Equilíbrio (toque):** o primeiro toque mostra o Raio-X e o segundo toque na mesma casa encaixa a peça, inclusive em navegadores que disparam `mouseenter` durante o primeiro toque.
-- **Aplicativo instalado/offline:** cache do service worker atualizado para v12, para que aparelhos que já instalaram o PIPA recebam os arquivos corrigidos.
-
-## 🧪 Observações
+## 🧪 Observações e validação da versão 13
 - O progresso (medalhas, estrelas, habilidades) fica salvo **no navegador** de cada aparelho. Para juntar a turma, use **📋 Copiar Boletim** e cole os boletins no Painel do Professor.
-- **Verificação automatizada da v12:** os 8 documentos (portal + 7 jogos) abriram no Chromium sem erros de JavaScript; foram exercitadas ações centrais dos 7 jogos. Formas e Cores foi testado no tabuleiro 22 × 22 e 14 × 14, com mouse e com toque simulado (390 × 844). Equilíbrio também foi testado com mouse e com a sequência de dois toques. Isso é uma verificação técnica, não substitui a observação de uma aula em computadores e celulares reais.
+- **Testes funcionais focados em Formas e Cores:** a página foi executada em Chromium com seu HTML, CSS e JavaScript do jogo. Foram testadas as 21 peças, o tabuleiro 22 × 22, rotação, espelhamento, atualização da miniatura, quatro giros seguidos, dois espelhamentos seguidos, escolha de posição, confirmação, cancelamento, bloqueio de posição inválida e resposta da IA.
+- **Computador e toque:** foi verificado que clicar/tocar na grade não ocupa casas antes da confirmação. O fluxo também foi testado com emulação de tela mobile de 390 × 844 e toque real simulado pelo navegador.
+- **Limite da validação:** isso confirma o comportamento automatizado da página, mas não substitui uma partida observada nos computadores e celulares físicos da escola. Os outros seis jogos não foram reavaliados nesta correção, pois seus arquivos não foram alterados.
+
+## 🛠️ Correções da versão 13 — Formas e Cores
+- **Confirmação obrigatória no computador e no celular:** clicar/tocar na grade apenas seleciona uma posição. O estudante precisa clicar em **“Sim, confirmar posição”** para ocupar as casas.
+- **Pergunta explícita:** a faixa de confirmação pergunta “Tem certeza de que esta é a posição correta?” e informa coordenadas, área e perímetro.
+- **Cancelar ou escolher outra posição:** o estudante pode cancelar a seleção ou clicar em outra casa antes de confirmar.
+- **Girar e espelhar com retorno visual:** a miniatura da peça selecionada é atualizada no inventário, e a prévia no tabuleiro acompanha cada transformação. A faixa de status também informa qual transformação foi aplicada.
+- **Seleção segura:** trocar de peça limpa a posição selecionada anteriormente, evitando confirmar sem querer a posição de outra peça.
+- **Cache offline v13:** o service worker usa um novo identificador de cache para substituir os arquivos da v12 em aparelhos instalados.

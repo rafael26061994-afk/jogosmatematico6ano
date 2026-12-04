@@ -409,8 +409,9 @@
       <div class="panel">
         <div class="grid-22" id="boardGrid" onmouseleave="clearHoverPreview()"></div>
         <div class="touch-confirm-bar" id="touchBar">
-          <span style="font-size:0.84rem;color:#1e3a8a;font-weight:700;" id="previewStatus">Passe o mouse para pré-visualizar e clique para encaixar; em telas de toque, toque e confirme (ou use R / E).</span>
-          <button type="button" class="btn btn-secondary" id="btnConfirmPlace" style="padding:6px 12px;font-size:0.84rem;display:none;" onclick="confirmPreviewPlace()">✅ Confirmar Encaixe</button>
+          <span style="font-size:0.84rem;color:#1e3a8a;font-weight:700;" id="previewStatus" aria-live="polite">Passe o mouse para visualizar. Clique na posição desejada e confirme antes de encaixar (ou use R / E).</span>
+          <button type="button" class="btn btn-primary" id="btnConfirmPlace" style="padding:6px 12px;font-size:0.84rem;display:none;" onclick="confirmPreviewPlace()">✅ Sim, confirmar posição</button>
+          <button type="button" class="btn btn-outline" id="btnCancelPlace" style="padding:6px 12px;font-size:0.84rem;display:none;" onclick="cancelPreviewPlace()">↩ Escolher outra posição</button>
         </div>
       </div>
 
@@ -607,7 +608,6 @@
     let pieceFilter = 'all';
     let hoverAnchor = null;
     let lockedAnchor = null;
-    let activePointerType = null;
     let showCorners = false;
     let showPerimeterOverlay = false;
     let turn = 1;
@@ -717,6 +717,8 @@
       pieceFilter = 'all';
       hoverAnchor = null;
       lockedAnchor = null;
+      document.getElementById("btnConfirmPlace").style.display = "none";
+      document.getElementById("btnCancelPlace").style.display = "none";
       showCorners = false;
       showPerimeterOverlay = false;
       turn = 1;
@@ -761,19 +763,23 @@
     }
 
     function rotatePiece() {
-      if (p1Pieces.length === 0) return;
+      if (gameOver || turn !== 1 || p1Pieces.length === 0) return;
       if (window.playSfx) window.playSfx('click');
       currentCoords = normalize(currentCoords.map(([r, c]) => [c, -r]));
+      renderTray(); // A miniatura selecionada acompanha a orientação atual.
       renderBoard();
       updateTouchBar();
+      setStatus(`↻ Peça ${p1Pieces[selectedIdx].name} girada 90°. Confira a miniatura azul no inventário.`);
     }
 
     function flipPiece() {
-      if (p1Pieces.length === 0) return;
+      if (gameOver || turn !== 1 || p1Pieces.length === 0) return;
       if (window.playSfx) window.playSfx('click');
       currentCoords = normalize(currentCoords.map(([r, c]) => [r, -c]));
+      renderTray(); // O espelhamento fica visível no inventário e na prévia.
       renderBoard();
       updateTouchBar();
+      setStatus(`🪞 Peça ${p1Pieces[selectedIdx].name} espelhada. Confira a miniatura azul no inventário.`);
     }
 
     function toggleCornersHint() {
@@ -848,62 +854,75 @@
     function handleCellClick(r, c) {
       if (gameOver || turn !== 1 || p1Pieces.length === 0) return;
 
-      // No computador, um clique do mouse deve encaixar a peça imediatamente.
-      // Em telas de toque, mantemos a prévia + confirmação para evitar jogadas acidentais.
-      const clickedWithMouse = activePointerType === 'mouse';
-      activePointerType = null;
-      if (clickedWithMouse) {
-        lockedAnchor = [r, c];
-        hoverAnchor = [r, c];
-        if (!isValidPlacement(1, currentCoords, r, c)) {
-          if (window.playSfx) window.playSfx('error');
-          updateBoardPreview();
-          updateTouchBar();
-          setStatus("⚠️ Posição inválida! A peça deve tocar uma quina (vértice) da sua cor, nunca os lados, e não pode ocupar casas preenchidas.");
-          return;
-        }
-        confirmPreviewPlace();
-        return;
-      }
-
-      if (lockedAnchor && lockedAnchor[0] === r && lockedAnchor[1] === c) {
-        confirmPreviewPlace();
-        return;
-      }
+      // O clique apenas seleciona a posição. A peça só ocupa o tabuleiro
+      // depois do botão explícito de confirmação, tanto no mouse quanto no toque.
       lockedAnchor = [r, c];
       hoverAnchor = [r, c];
       if (window.playSfx) window.playSfx('click');
       updateBoardPreview();
       updateTouchBar();
+
+      if (!isValidPlacement(1, currentCoords, r, c)) {
+        if (window.playSfx) window.playSfx('error');
+        setStatus("⚠️ Essa posição não é válida. Escolha uma casa livre que respeite a regra das quinas.");
+      } else {
+        setStatus("Confira o formato e a posição da peça. Confirme somente se estiver correto.");
+      }
     }
 
     function clearHoverPreview() {
-      hoverAnchor = lockedAnchor;
+      // Uma posição clicada permanece selecionada enquanto o estudante
+      // move o cursor até os botões Girar, Espelhar ou Confirmar.
+      hoverAnchor = lockedAnchor ? [...lockedAnchor] : null;
       updateBoardPreview();
       updateTouchBar();
     }
 
     function updateTouchBar() {
-      const activeAnchor = hoverAnchor || lockedAnchor;
       const statusEl = document.getElementById("previewStatus");
-      const btn = document.getElementById("btnConfirmPlace");
+      const confirmBtn = document.getElementById("btnConfirmPlace");
+      const cancelBtn = document.getElementById("btnCancelPlace");
+      const activeAnchor = lockedAnchor || hoverAnchor;
+
       if (!activeAnchor || p1Pieces.length === 0) {
         const mouseAvailable = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
         statusEl.textContent = mouseAvailable
-          ? "Passe o mouse para pré-visualizar e clique para encaixar (ou use R / E)."
-          : "Toque na grade para pré-visualizar e confirme o encaixe (ou use R / E).";
-        btn.style.display = "none";
+          ? "Passe o mouse para visualizar. Clique na posição desejada e confirme antes de encaixar (ou use R / E)."
+          : "Toque na posição desejada para visualizar e depois confirme o encaixe (ou use R / E).";
+        confirmBtn.style.display = "none";
+        cancelBtn.style.display = "none";
         return;
       }
+
+      const [r, c] = activeAnchor;
       const p = p1Pieces[selectedIdx];
-      const ok = isValidPlacement(1, currentCoords, activeAnchor[0], activeAnchor[1]);
-      if (ok) {
-        statusEl.innerHTML = `✅ Posição válida em (${activeAnchor[0]+1}, ${activeAnchor[1]+1}) • <strong>+${p.area} u²</strong> e <strong>+${p.perim} u</strong> de perímetro!`;
-        btn.style.display = lockedAnchor ? "inline-block" : "none";
+      const ok = isValidPlacement(1, currentCoords, r, c);
+
+      if (lockedAnchor) {
+        cancelBtn.style.display = "inline-block";
+        if (ok) {
+          statusEl.innerHTML = `✅ Posição válida em (${r + 1}, ${c + 1}) • <strong>Área: ${p.area} u²</strong> • <strong>Perímetro: ${p.perim} u</strong>. Tem certeza de que esta é a posição correta?`;
+          confirmBtn.style.display = "inline-block";
+          confirmBtn.disabled = false;
+        } else {
+          statusEl.textContent = "⚠️ Posição inválida. Escolha outra casa ou cancele a seleção.";
+          confirmBtn.style.display = "none";
+        }
       } else {
-        statusEl.innerHTML = `⚠️ Posição inválida (lembre-se: toque apenas pelas quinas da cor Azul, sem encostar lados).`;
-        btn.style.display = "none";
+        statusEl.innerHTML = ok
+          ? `Prévia válida em (${r + 1}, ${c + 1}). Clique nessa casa para selecionar e confirmar a posição.`
+          : "Prévia inválida. Procure uma casa livre que toque sua cor apenas pela quina.";
+        confirmBtn.style.display = "none";
+        cancelBtn.style.display = "none";
       }
+    }
+
+    function cancelPreviewPlace() {
+      lockedAnchor = null;
+      hoverAnchor = null;
+      updateBoardPreview();
+      updateTouchBar();
+      setStatus("Posição cancelada. Escolha outra posição para a peça.");
     }
 
     function confirmPreviewPlace() {
@@ -925,6 +944,8 @@
       currentCoords = p1Pieces.length > 0 ? p1Pieces[0].coords : [];
       lockedAnchor = null;
       hoverAnchor = null;
+      document.getElementById("btnConfirmPlace").style.display = "none";
+      document.getElementById("btnCancelPlace").style.display = "none";
       passed[1] = false;
 
       updateScores();
@@ -950,6 +971,10 @@
       passed[1] = true;
       lockedAnchor = null;
       hoverAnchor = null;
+      document.getElementById("btnConfirmPlace").style.display = "none";
+      document.getElementById("btnCancelPlace").style.display = "none";
+      updateBoardPreview();
+      updateTouchBar();
       if (passed[1] && passed[2]) { finishGame(); return; }
       turn = 2;
       setStatus("Você passou a vez. Vez da IA (Vermelho)...");
@@ -1242,15 +1267,21 @@
         card.title = `${p.name}: Área = ${p.area} u², Perímetro = ${p.perim} u`;
         card.onclick = () => {
           if (window.playSfx) window.playSfx('click');
-          selectedIdx = idx;
-          currentCoords = p.coords;
+          if (selectedIdx !== idx) {
+            selectedIdx = idx;
+            currentCoords = p.coords;
+            // Ao trocar de peça, a confirmação anterior deixa de valer.
+            lockedAnchor = null;
+            hoverAnchor = null;
+          }
           renderTray();
           updateSelectedInspector();
           renderBoard();
           updateTouchBar();
         };
-        const maxR = Math.max(...p.coords.map(c => c[0])) + 1;
-        const maxC = Math.max(...p.coords.map(c => c[1])) + 1;
+        const displayCoords = idx === selectedIdx ? currentCoords : p.coords;
+        const maxR = Math.max(...displayCoords.map(c => c[0])) + 1;
+        const maxC = Math.max(...displayCoords.map(c => c[1])) + 1;
         const mini = document.createElement("div");
         mini.className = "mini-shape";
         mini.style.gridTemplateColumns = `repeat(${maxC}, 9px)`;
@@ -1258,7 +1289,7 @@
           for (let c = 0; c < maxC; c++) {
             const sq = document.createElement("div");
             sq.className = "mini-sq";
-            const filled = p.coords.some(([pr, pc]) => pr === r && pc === c);
+            const filled = displayCoords.some(([pr, pc]) => pr === r && pc === c);
             sq.style.background = filled ? "#2563eb" : "transparent";
             mini.appendChild(sq);
           }
@@ -1284,7 +1315,7 @@
 
       const previewSet = new Set();
       let previewValid = false;
-      const activeAnchor = hoverAnchor || lockedAnchor;
+      const activeAnchor = lockedAnchor || hoverAnchor;
       if (activeAnchor && turn === 1 && p1Pieces.length > 0) {
         previewValid = isValidPlacement(1, currentCoords, activeAnchor[0], activeAnchor[1]);
         currentCoords.forEach(([dr, dc]) => {
@@ -1321,9 +1352,8 @@
           for (let c = 0; c < SIZE; c++) {
             const cell = document.createElement("div");
             cell.className = "cell-22";
-            cell.onpointerdown = (event) => { activePointerType = event.pointerType; };
             cell.onmouseenter = () => {
-              hoverAnchor = [r, c];
+              if (!lockedAnchor) hoverAnchor = [r, c];
               updateBoardPreview();
               updateTouchBar();
             };
