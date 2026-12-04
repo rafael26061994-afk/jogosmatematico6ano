@@ -1,7 +1,7 @@
-/* Service worker v11: funciona offline depois da 1ª visita.
+/* Service worker v12: funciona offline depois da 1ª visita.
    HTML e scripts: rede primeiro (sempre a versão mais nova quando há internet),
    com a cópia salva como reserva quando não há conexão. */
-const CACHE_NAME = 'pipa-6ano-v11';
+const CACHE_NAME = 'pipa-6ano-v12';
 const ASSETS = [
   './',
   './index.html',

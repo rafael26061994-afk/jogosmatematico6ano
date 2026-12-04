@@ -478,6 +478,8 @@
     let currentTile = null;
     let turn = 'p';
     let hoverIdx = null;
+    let activePointerType = null;
+    let touchPreviewIdx = null;
     let radarFocusIdx = null;
     let gameOver = false;
 
@@ -529,6 +531,8 @@
 
       turn = 'p';
       hoverIdx = null;
+      activePointerType = null;
+      touchPreviewIdx = null;
       radarFocusIdx = null;
       gameOver = false;
       playerScore = 0;
@@ -673,9 +677,28 @@
       render();
     }
 
+    function updateXrayHighlights() {
+      const board = document.getElementById("hexBoard");
+      if (!board) return;
+      const hCell = hoverIdx !== null ? cells[hoverIdx] : null;
+      const cellEls = board.querySelectorAll('.hex-cell');
+      cells.forEach((cell, idx) => {
+        const div = cellEls[idx];
+        if (!div || cell.tile !== null) return;
+        div.classList.remove('xray-center', 'xray-v', 'xray-l', 'xray-r');
+        if (!hCell) return;
+        if (idx === hoverIdx) div.classList.add('xray-center');
+        else if (cell.vKey === hCell.vKey) div.classList.add('xray-v');
+        else if (cell.lKey === hCell.lKey) div.classList.add('xray-l');
+        else if (cell.rKey === hCell.rKey) div.classList.add('xray-r');
+      });
+    }
+
     function inspectXray(idx) {
       hoverIdx = idx;
-      render();
+      // Atualiza apenas os destaques e o painel: reconstruir o tabuleiro no mouseenter
+      // removia a casa sob o cursor e podia cancelar o clique de encaixe no computador.
+      updateXrayHighlights();
       if (idx === null || !currentTile || cells[idx].tile) return;
       const target = cells[idx];
       const sim = simulatePlacement(idx, currentTile);
@@ -720,6 +743,7 @@
       if (gameOver || turn !== 'p' || cells[idx].tile !== null) return;
       const sim = applyPlacementChain(idx, currentTile, 'p');
       hoverIdx = null;
+      touchPreviewIdx = null;
       radarFocusIdx = null;
       turn = 'c';
       if (window.pipaMoveMade) window.pipaMoveMade();
@@ -970,15 +994,22 @@
             }
             div.className = `hex-cell empty ${xrayClass} ${focusCls}`;
             div.innerHTML = emptyLabel;
+            div.onpointerdown = (event) => { activePointerType = event.pointerType; };
             div.onmouseenter = () => inspectXray(idx);
-            // Tela de toque: 1º toque mostra o Raio-X, 2º toque na mesma casa encaixa a peça.
-            div.onclick = () => {
-              const touchOnly = window.matchMedia && window.matchMedia('(hover: none)').matches;
-              if (touchOnly && hoverIdx !== idx) {
+            // Tela de toque: o primeiro toque mostra o Raio-X; o segundo toque
+            // na mesma casa encaixa. A detecção usa pointerdown, pois mouseenter
+            // também pode ocorrer no primeiro toque em navegadores móveis.
+            div.onclick = (event) => {
+              const touchOnly = activePointerType === 'touch' ||
+                (!activePointerType && event.detail > 0 && window.matchMedia && window.matchMedia('(hover: none)').matches);
+              activePointerType = null;
+              if (touchOnly && touchPreviewIdx !== idx) {
+                touchPreviewIdx = idx;
                 inspectXray(idx);
                 setStatus('🔍 Raio-X da casa escolhida (veja abaixo do tabuleiro). Toque de novo nela para encaixar a peça.');
                 return;
               }
+              if (touchOnly) touchPreviewIdx = null;
               placeAt(idx);
             };
           }

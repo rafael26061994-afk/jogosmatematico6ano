@@ -1,4 +1,4 @@
-# 🎲 Jogos Matemáticos PIPA — 6º Ano (website para GitHub Pages — v11)
+# 🎲 Jogos Matemáticos PIPA — 6º Ano (website para GitHub Pages — v12)
 
 Website completo e autônomo com os **7 jogos digitais do 6º Ano** (Componente Curricular AFMAT02 — Jogos Matemáticos / Programa PIPA — SEE-MG / Metodologia Mind Lab):
 
@@ -54,6 +54,13 @@ Website completo e autônomo com os **7 jogos digitais do 6º Ano** (Componente 
 
 > Se você já publicou uma versão anterior, basta substituir os arquivos. Quem já abriu o site recebe a versão nova na próxima visita com internet.
 
+## 🛠️ Correções da versão 12 — encaixe com mouse e toque
+- **Formas e Cores (computador):** o movimento do mouse não recria mais as 484 casas do tabuleiro. Isso evitava que o navegador perdesse o clique durante a prévia. Agora, um clique do mouse encaixa imediatamente a peça quando a posição é válida; posições inválidas continuam bloqueadas.
+- **Formas e Cores (toque):** mantém a prévia e o botão “Confirmar Encaixe”, evitando jogadas acidentais em celulares e tablets.
+- **Equilíbrio (computador):** o Raio-X atualiza os destaques sem reconstruir a casa sob o cursor, preservando o clique de encaixe.
+- **Equilíbrio (toque):** o primeiro toque mostra o Raio-X e o segundo toque na mesma casa encaixa a peça, inclusive em navegadores que disparam `mouseenter` durante o primeiro toque.
+- **Aplicativo instalado/offline:** cache do service worker atualizado para v12, para que aparelhos que já instalaram o PIPA recebam os arquivos corrigidos.
+
 ## 🧪 Observações
 - O progresso (medalhas, estrelas, habilidades) fica salvo **no navegador** de cada aparelho. Para juntar a turma, use **📋 Copiar Boletim** e cole os boletins no Painel do Professor.
-- A melhoria da v11 foi testada no navegador (celular 390 × 800 e computador). Ainda vale testar com uma turma e observar: tempo até a 1ª jogada (meta: menos de 30 s), quantos pedem revanche e a qualidade das justificativas.
+- **Verificação automatizada da v12:** os 8 documentos (portal + 7 jogos) abriram no Chromium sem erros de JavaScript; foram exercitadas ações centrais dos 7 jogos. Formas e Cores foi testado no tabuleiro 22 × 22 e 14 × 14, com mouse e com toque simulado (390 × 844). Equilíbrio também foi testado com mouse e com a sequência de dois toques. Isso é uma verificação técnica, não substitui a observação de uma aula em computadores e celulares reais.

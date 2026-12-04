@@ -409,7 +409,7 @@
       <div class="panel">
         <div class="grid-22" id="boardGrid" onmouseleave="clearHoverPreview()"></div>
         <div class="touch-confirm-bar" id="touchBar">
-          <span style="font-size:0.84rem;color:#1e3a8a;font-weight:700;" id="previewStatus">Toque na grade para pré-visualizar sua peça (ou use R / E).</span>
+          <span style="font-size:0.84rem;color:#1e3a8a;font-weight:700;" id="previewStatus">Passe o mouse para pré-visualizar e clique para encaixar; em telas de toque, toque e confirme (ou use R / E).</span>
           <button type="button" class="btn btn-secondary" id="btnConfirmPlace" style="padding:6px 12px;font-size:0.84rem;display:none;" onclick="confirmPreviewPlace()">✅ Confirmar Encaixe</button>
         </div>
       </div>
@@ -607,6 +607,7 @@
     let pieceFilter = 'all';
     let hoverAnchor = null;
     let lockedAnchor = null;
+    let activePointerType = null;
     let showCorners = false;
     let showPerimeterOverlay = false;
     let turn = 1;
@@ -846,6 +847,25 @@
 
     function handleCellClick(r, c) {
       if (gameOver || turn !== 1 || p1Pieces.length === 0) return;
+
+      // No computador, um clique do mouse deve encaixar a peça imediatamente.
+      // Em telas de toque, mantemos a prévia + confirmação para evitar jogadas acidentais.
+      const clickedWithMouse = activePointerType === 'mouse';
+      activePointerType = null;
+      if (clickedWithMouse) {
+        lockedAnchor = [r, c];
+        hoverAnchor = [r, c];
+        if (!isValidPlacement(1, currentCoords, r, c)) {
+          if (window.playSfx) window.playSfx('error');
+          updateBoardPreview();
+          updateTouchBar();
+          setStatus("⚠️ Posição inválida! A peça deve tocar uma quina (vértice) da sua cor, nunca os lados, e não pode ocupar casas preenchidas.");
+          return;
+        }
+        confirmPreviewPlace();
+        return;
+      }
+
       if (lockedAnchor && lockedAnchor[0] === r && lockedAnchor[1] === c) {
         confirmPreviewPlace();
         return;
@@ -853,13 +873,13 @@
       lockedAnchor = [r, c];
       hoverAnchor = [r, c];
       if (window.playSfx) window.playSfx('click');
-      renderBoard();
+      updateBoardPreview();
       updateTouchBar();
     }
 
     function clearHoverPreview() {
       hoverAnchor = lockedAnchor;
-      renderBoard();
+      updateBoardPreview();
       updateTouchBar();
     }
 
@@ -868,7 +888,10 @@
       const statusEl = document.getElementById("previewStatus");
       const btn = document.getElementById("btnConfirmPlace");
       if (!activeAnchor || p1Pieces.length === 0) {
-        statusEl.textContent = "Toque na grade para pré-visualizar sua peça (ou use R / E).";
+        const mouseAvailable = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        statusEl.textContent = mouseAvailable
+          ? "Passe o mouse para pré-visualizar e clique para encaixar (ou use R / E)."
+          : "Toque na grade para pré-visualizar e confirme o encaixe (ou use R / E).";
         btn.style.display = "none";
         return;
       }
@@ -1253,10 +1276,12 @@
       }
     }
 
-    function renderBoard() {
+    // Atualiza somente as classes visuais. Não substitui as casas enquanto o mouse
+    // está sobre elas: recriar os elementos no mouseenter fazia o navegador perder o clique.
+    function updateBoardPreview() {
       const grid = document.getElementById("boardGrid");
-      grid.style.gridTemplateColumns = `repeat(${SIZE}, 1fr)`;
-      grid.innerHTML = "";
+      if (!grid || grid.children.length !== SIZE * SIZE) return;
+
       const previewSet = new Set();
       let previewValid = false;
       const activeAnchor = hoverAnchor || lockedAnchor;
@@ -1268,25 +1293,46 @@
       }
       const validCorners = showCorners ? getValidCornersSet(1) : new Set();
 
-      for (let r = 0; r < SIZE; r++) {
-        for (let c = 0; c < SIZE; c++) {
-          const cell = document.createElement("div");
-          let cls = "cell-22";
-          if (showPerimeterOverlay) cls += " perim-mode";
-          if (board[r][c] === 1) cls += " p1";
-          else if (board[r][c] === 2) cls += " p2";
-          else if (previewSet.has(`${r},${c}`)) cls += previewValid ? " preview-ok" : " preview-bad";
-          else if (validCorners.has(`${r},${c}`)) cls += " valid-corner-hint";
+      for (let i = 0; i < grid.children.length; i++) {
+        const r = Math.floor(i / SIZE);
+        const c = i % SIZE;
+        const cell = grid.children[i];
+        let cls = "cell-22";
+        if (showPerimeterOverlay) cls += " perim-mode";
+        if (board[r][c] === 1) cls += " p1";
+        else if (board[r][c] === 2) cls += " p2";
+        else if (previewSet.has(`${r},${c}`)) cls += previewValid ? " preview-ok" : " preview-bad";
+        else if (validCorners.has(`${r},${c}`)) cls += " valid-corner-hint";
 
-          if (r === 0 && c === 0 && board[r][c] === 0) cls += " corner-1";
-          if (r === SIZE-1 && c === SIZE-1 && board[r][c] === 0) cls += " corner-2";
+        if (r === 0 && c === 0 && board[r][c] === 0) cls += " corner-1";
+        if (r === SIZE-1 && c === SIZE-1 && board[r][c] === 0) cls += " corner-2";
+        cell.className = cls;
+      }
+    }
 
-          cell.className = cls;
-          cell.onmouseenter = () => { hoverAnchor = [r, c]; renderBoard(); updateTouchBar(); };
-          cell.onclick = () => handleCellClick(r, c);
-          grid.appendChild(cell);
+    function renderBoard() {
+      const grid = document.getElementById("boardGrid");
+      grid.style.gridTemplateColumns = `repeat(${SIZE}, 1fr)`;
+
+      // Cria os elementos apenas quando o tamanho do tabuleiro muda ou na primeira carga.
+      if (grid.children.length !== SIZE * SIZE) {
+        grid.innerHTML = "";
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            const cell = document.createElement("div");
+            cell.className = "cell-22";
+            cell.onpointerdown = (event) => { activePointerType = event.pointerType; };
+            cell.onmouseenter = () => {
+              hoverAnchor = [r, c];
+              updateBoardPreview();
+              updateTouchBar();
+            };
+            cell.onclick = () => handleCellClick(r, c);
+            grid.appendChild(cell);
+          }
         }
       }
+      updateBoardPreview();
     }
 
     document.addEventListener('DOMContentLoaded', () => {
