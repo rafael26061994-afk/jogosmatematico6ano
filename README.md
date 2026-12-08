@@ -109,3 +109,20 @@ Website completo e autônomo com os **7 jogos digitais do 6º Ano** (Componente 
 4. Faça commit na branch publicada pelo GitHub Pages. Não publique apenas a pasta `materiais/` ou apenas os arquivos HTML.
 5. Após o deploy, abra cada um dos sete jogos e confira primeiro a tela de escolha de modalidade e os nomes dos participantes.
 6. Em aparelhos que mantêm a versão anterior em cache, atualize a página com conexão à internet; o service worker v14 troca o cache antigo na ativação.
+
+## 🎬 Atualização v15 — Vídeos no modal “Como Jogar”
+
+O portal inicial agora carrega o vídeo explicativo correspondente ao jogo diretamente no modal **❓ Como Jogar**, preservando o resumo das regras e o botão de leitura em voz alta (TTS).
+
+- Os sete vídeos usam os endereços `youtube-nocookie.com` com os intervalos de tempo definidos para cada jogo.
+- O player usa proporção responsiva **16:9**, largura de 100% e adaptações para telas pequenas.
+- O link **Abrir vídeo no YouTube** permanece disponível abaixo do player como alternativa quando a incorporação estiver bloqueada pela rede.
+- O botão **Fechar**, o clique no fundo do modal e a tecla **ESC** fecham o modal. Ao fechar, o `src` do iframe é definido como string vazia (`""`) e um `srcdoc=""` mantém a área em branco, evitando que a URL vazia faça o iframe navegar para a própria página.
+- O botão TTS e o texto explicativo original continuam no modal.
+- O identificador do cache offline foi atualizado para `pipa-6ano-v15`.
+
+**Observação:** os vídeos vêm do YouTube e, portanto, não ficam disponíveis offline. A reprodução depende da conectividade e das permissões da rede/dispositivo da escola. O link alternativo não remove bloqueios de acesso ao próprio YouTube.
+
+### Publicação da v15
+
+Publique a pasta completa do projeto no GitHub Pages, substituindo os arquivos da versão anterior. Em aparelhos com a versão PWA instalada, abra o portal com conexão à internet para que o service worker v15 seja instalado e substitua o cache anterior.

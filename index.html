@@ -347,6 +347,86 @@
       margin-top: 38px;
       background: #fff;
     }
+
+
+    /* Player do modal "Como Jogar" — responsivo e isolado do restante do portal */
+    #quickRulesModal {
+      box-sizing: border-box;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    #qrCard {
+      box-sizing: border-box;
+      width: min(100%, 900px);
+      max-width: 900px;
+      max-height: 92vh;
+      max-height: min(92vh, 920px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: clamp(14px, 3vw, 24px);
+    }
+    .qr-video-section {
+      width: 100%;
+      margin: 18px auto 0;
+    }
+    .qr-video-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 820px;
+      aspect-ratio: 16 / 9;
+      margin: 0 auto;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #0f172a;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+    }
+    .qr-video-wrap iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .qr-video-fallback {
+      display: block;
+      width: fit-content;
+      max-width: 100%;
+      margin: 9px auto 0;
+      color: #1d4ed8;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .qr-video-fallback:focus-visible,
+    #qrCloseBtn:focus-visible,
+    #qrPlayBtn:focus-visible {
+      outline: 3px solid #f59e0b;
+      outline-offset: 3px;
+    }
+    @media (max-width: 600px) {
+      #quickRulesModal {
+        align-items: center;
+        padding: 10px;
+      }
+      #qrCard {
+        width: 100%;
+        max-width: 100%;
+        max-height: 94vh;
+        border-radius: 14px;
+        padding: 14px;
+      }
+      .qr-video-section { margin-top: 14px; }
+      .qr-video-wrap { border-radius: 9px; }
+    }
+    @media (max-width: 360px) {
+      #qrCard { padding: 12px; }
+      #qrTitle { font-size: 1.08rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #qrCard { animation: none; }
+    }
+
   </style>
 </head>
 <body>
@@ -599,9 +679,25 @@
         <button type="button" class="btn-speak-mini" onclick="speakElement('qrCard')">🔊 Ouvir</button>
       </div>
       <div id="qrBody"></div>
-      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+      <section id="qrVideoSection" class="qr-video-section" aria-label="Vídeo explicativo do jogo" hidden>
+        <div class="qr-video-wrap">
+          <iframe
+            id="qrVideoFrame"
+            title="Vídeo explicativo de como jogar"
+            loading="eager"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="encrypted-media; picture-in-picture; web-share"
+            allowfullscreen>
+          </iframe>
+        </div>
+        <a id="qrVideoFallback" class="qr-video-fallback" href="#" target="_blank" rel="noopener noreferrer">
+          Abrir vídeo no YouTube
+        </a>
+      </section>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;">
+
         <a id="qrPlayBtn" href="#" class="btn btn-primary" style="text-decoration:none;">▶ Abrir Jogo</a>
-        <button type="button" class="btn btn-outline" onclick="document.getElementById('quickRulesModal').classList.remove('open')">Fechar</button>
+        <button type="button" id="qrCloseBtn" class="btn btn-outline" onclick="closeQuickRulesModal()">Fechar</button>
       </div>
     </div>
   </div>
@@ -677,6 +773,8 @@
 
     const QUICK_RULES = {
       'lets-go': {
+        videoEmbed: 'https://www.youtube-nocookie.com/embed/b_oAH8Qnhm4?start=15&end=75&rel=0',
+        videoFallback: 'https://www.youtube.com/watch?v=b_oAH8Qnhm4&t=15s',
         title: "🐒 Let's Go — Resumo Rápido",
         url: 'jogos/lets-go.html',
         goal: 'Conquistar 3 topos das colunas numeradas de 2 a 12 antes do oponente.',
@@ -688,6 +786,8 @@
         ]
       },
       'decifrando-codigos': {
+        videoEmbed: 'https://www.youtube-nocookie.com/embed/ZncjYgkheLQ?start=15&end=75&rel=0',
+        videoFallback: 'https://www.youtube.com/watch?v=ZncjYgkheLQ&t=15s',
         title: '🔐 Decifrando Códigos — Resumo Rápido',
         url: 'jogos/decifrando-codigos.html',
         goal: 'Descobrir todos os números ocultos do código secreto do adversário.',
@@ -699,6 +799,8 @@
         ]
       },
       'gamao': {
+        videoEmbed: 'https://www.youtube-nocookie.com/embed/Quu37ssaUEM?start=20&end=80&rel=0',
+        videoFallback: 'https://www.youtube.com/watch?v=Quu37ssaUEM&t=20s',
         title: '🎲 Gamão — Resumo Rápido',
         url: 'jogos/gamao.html',
         goal: 'Levar suas 15 peças até seu quadrante final e retirá-las todas do tabuleiro.',
@@ -709,6 +811,8 @@
         ]
       },
       'equilibrio': {
+        videoEmbed: 'https://www.youtube-nocookie.com/embed/cFQ4SLgRy64?start=20&end=80&rel=0',
+        videoFallback: 'https://www.youtube.com/watch?v=cFQ4SLgRy64&t=20s',
         title: '⬡ Equilíbrio — Resumo Rápido',
         url: 'jogos/equilibrio.html',
         goal: 'Somar mais pontos multiplicando linhas de números iguais no tabuleiro hexagonal.',
@@ -719,6 +823,8 @@
         ]
       },
       'formas-e-cores': {
+        videoEmbed: 'https://www.youtube-nocookie.com/embed/lBMXHi5_7so?start=15&end=75&rel=0',
+        videoFallback: 'https://www.youtube.com/watch?v=lBMXHi5_7so&t=15s',
         title: '🧩 Formas e Cores — Resumo Rápido',
         url: 'jogos/formas-e-cores.html',
         goal: 'Encaixar o maior número possível de quadradinhos no tabuleiro 22×22 (484 casas).',
@@ -729,6 +835,8 @@
         ]
       },
       'quatro-elementos': {
+        videoEmbed: 'https://www.youtube-nocookie.com/embed/TZDnUDVUgII?start=30&end=90&rel=0',
+        videoFallback: 'https://www.youtube.com/watch?v=TZDnUDVUgII&t=30s',
         title: '🔥 Quatro Elementos — Resumo Rápido',
         url: 'jogos/quatro-elementos.html',
         goal: 'Acionar mais pontos ao final das 13 rodadas usando cartas dos 4 elementos.',
@@ -739,6 +847,8 @@
         ]
       },
       'mancala': {
+        videoEmbed: 'https://www.youtube-nocookie.com/embed/L02PXXEhyjM?start=15&end=75&rel=0',
+        videoFallback: 'https://www.youtube.com/watch?v=L02PXXEhyjM&t=15s',
         title: '🌱 Mancala — Resumo Rápido',
         url: 'jogos/mancala.html',
         goal: 'Acumular mais sementes no seu Armazém (Kalah) do que o adversário.',
@@ -854,10 +964,20 @@
       window.location.href = `jogos/${chosen}.html`;
     }
 
+    let quickRulesReturnFocus = null;
+
     function showQuickRules(slug) {
       const data = QUICK_RULES[slug];
       if (!data) return;
       if (window.playSfx) window.playSfx('click');
+
+      const modal = document.getElementById('quickRulesModal');
+      const frame = document.getElementById('qrVideoFrame');
+      const videoSection = document.getElementById('qrVideoSection');
+      const fallbackLink = document.getElementById('qrVideoFallback');
+      const closeButton = document.getElementById('qrCloseBtn');
+
+      quickRulesReturnFocus = document.activeElement;
       document.getElementById('qrTitle').textContent = data.title;
       document.getElementById('qrPlayBtn').href = data.url;
       document.getElementById('qrBody').innerHTML = `
@@ -868,8 +988,61 @@
           ${data.steps.map(s => `<li style="margin-bottom:6px;">${s}</li>`).join('')}
         </ol>
       `;
-      document.getElementById('quickRulesModal').classList.add('open');
+
+      // O vídeo só é carregado ao abrir o modal do respectivo jogo.
+      if (frame && data.videoEmbed) {
+        frame.removeAttribute('srcdoc');
+        frame.title = `Vídeo explicativo: ${data.title.split(' — ')[0]}`;
+        frame.src = data.videoEmbed;
+        fallbackLink.href = data.videoFallback;
+        videoSection.hidden = false;
+      } else if (videoSection) {
+        if (frame) {
+          frame.setAttribute('srcdoc', '');
+          frame.setAttribute('src', '');
+        }
+        videoSection.hidden = true;
+      }
+
+      modal.classList.add('open');
+      if (closeButton) closeButton.focus({ preventScroll: true });
     }
+
+    function closeQuickRulesModal() {
+      const modal = document.getElementById('quickRulesModal');
+      const frame = document.getElementById('qrVideoFrame');
+
+      // Limpar o src interrompe imediatamente a reprodução e o áudio do YouTube.
+      if (frame) {
+        // srcdoc vazio tem prioridade sobre src e mantém o iframe em branco.
+        // Assim, src fica literalmente vazio sem navegar para a própria página.
+        frame.setAttribute('srcdoc', '');
+        frame.setAttribute('src', '');
+      }
+      modal.classList.remove('open');
+
+      // Interrompe também uma eventual leitura TTS que esteja em andamento.
+      if (window.stopSpeaking) window.stopSpeaking();
+
+      if (quickRulesReturnFocus && quickRulesReturnFocus.isConnected &&
+          typeof quickRulesReturnFocus.focus === 'function') {
+        quickRulesReturnFocus.focus({ preventScroll: true });
+      }
+      quickRulesReturnFocus = null;
+    }
+
+    // Fechar ao clicar no fundo escuro (não ao clicar dentro do cartão).
+    document.getElementById('quickRulesModal').addEventListener('click', (event) => {
+      if (event.target === event.currentTarget) closeQuickRulesModal();
+    });
+
+    // Fechar com ESC, sem interferir nos demais modais quando Como Jogar está fechado.
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && document.getElementById('quickRulesModal').classList.contains('open')) {
+        event.preventDefault();
+        closeQuickRulesModal();
+      }
+    });
 
     function filterGames(bim, btn) {
       currentBim = bim;
