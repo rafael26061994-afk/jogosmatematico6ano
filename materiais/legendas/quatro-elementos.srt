@@ -1,0 +1,114 @@
+1
+00:00:00,000 --> 00:00:03,000
+Olá!
+
+2
+00:00:03,000 --> 00:00:06,000
+Neste vídeo vamos aprender Quatro
+Elementos.
+
+3
+00:00:06,000 --> 00:00:15,000
+Somar mais pontos ao longo de 13 rodadas,
+disputando os altares de Gelo, Fogo, Terra
+
+4
+00:00:15,000 --> 00:00:20,000
+Observe o tabuleiro, acompanhe as jogadas
+e pense nas possibilidades.
+
+5
+00:00:21,000 --> 00:00:27,000
+No Quatro Elementos, existem quatro
+altares: Gelo, Fogo, Terra e Vento.
+
+6
+00:00:27,000 --> 00:00:30,000
+A partida tem treze rodadas.
+
+7
+00:00:30,000 --> 00:00:40,000
+Em cada rodada, um altar é destacado como
+elemento ativo e os participantes escolhem
+
+8
+00:00:42,000 --> 00:00:48,000
+O baralho tem cinquenta e duas cartas:
+treze de cada elemento.
+
+9
+00:00:48,000 --> 00:00:55,000
+Cada elemento possui números de um a doze
+e uma carta de Mago.
+
+10
+00:00:55,000 --> 00:01:03,000
+Os números de um elemento somam setenta e
+oito; todo o baralho soma trezentos e
+
+11
+00:01:06,000 --> 00:01:14,000
+Se você tem uma carta do elemento ativo,
+precisa jogar esse elemento ou um Mago.
+
+12
+00:01:14,000 --> 00:01:19,000
+Se não tem carta daquele elemento, pode
+jogar qualquer carta.
+
+13
+00:01:19,000 --> 00:01:24,000
+A carta numerada soma no altar da própria
+cor.
+
+14
+00:01:24,000 --> 00:01:30,000
+O Mago vale o valor da maior carta numeral
+do altar ativo.
+
+15
+00:01:33,000 --> 00:01:43,000
+Depois que os quatro participantes jogam,
+vence o altar quem contribuiu com mais
+
+16
+00:01:43,000 --> 00:01:49,000
+Se houver empate na maior contribuição, os
+pontos são divididos igualmente.
+
+17
+00:01:49,000 --> 00:01:55,000
+O resto fica no altar para a próxima
+rodada daquele elemento.
+
+18
+00:01:58,000 --> 00:02:03,000
+Ao terminar as treze rodadas, some os
+pontos acumulados.
+
+19
+00:02:03,000 --> 00:02:13,000
+No modo entre dois alunos, cada pessoa
+controla duas posições do jogo original e
+
+20
+00:02:13,000 --> 00:02:16,000
+Quem tiver o maior total vence.
+
+21
+00:02:16,000 --> 00:02:19,000
+Use a lógica e divirta-se!
+
+22
+00:02:21,000 --> 00:02:28,000
+Agora você já conhece o objetivo e as
+regras principais de Quatro Elementos.
+
+23
+00:02:28,000 --> 00:02:41,000
+Antes da partida oficial, experimente o
+modo Aprender Jogando, confira as
+
+24
+00:02:41,000 --> 00:02:44,000
+Boa partida!

@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#1e3a8a" />
   <link rel="icon" href="../assets/icons/icon-192.png" />
   <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/pipa-learning.css" />
   <style>
     .fc-layout {
       display: grid;
@@ -396,8 +397,8 @@
     </div>
 
     <div style="display:flex;justify-content:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
-      <div class="badge badge-6" style="font-size:0.92rem;padding:8px 13px;">🔵 Azul (Você): <strong>A = <span id="score1">0</span>/89 u²</strong> (<span id="frac1">0/484</span>) • <strong>P = <span id="perim1">0</span> u</strong></div>
-      <div class="badge badge-both" style="font-size:0.92rem;padding:8px 13px;">🔴 Vermelho (IA): <strong>A = <span id="score2">0</span>/89 u²</strong> (<span id="frac2">0/484</span>) • <strong>P = <span id="perim2">0</span> u</strong></div>
+      <div class="badge badge-6" id="fcPlayer1Label" style="font-size:0.92rem;padding:8px 13px;">🔵 Azul (Jogador 1): <strong>A = <span id="score1">0</span>/89 u²</strong> (<span id="frac1">0/484</span>) • <strong>P = <span id="perim1">0</span> u</strong></div>
+      <div class="badge badge-both" id="fcPlayer2Label" style="font-size:0.92rem;padding:8px 13px;">🔴 Vermelho (IA): <strong>A = <span id="score2">0</span>/89 u²</strong> (<span id="frac2">0/484</span>) • <strong>P = <span id="perim2">0</span> u</strong></div>
     </div>
 
     <div class="status-wrap">
@@ -562,6 +563,8 @@
   </div>
 
   <script src="../assets/ui.js"></script>
+  <script src="../assets/pipa-learning-content.js"></script>
+  <script src="../assets/pipa-learning.js"></script>
   <script>
     const BASE_SHAPES = [
       { id: 1, name: "Mono", coords: [[0,0]] },
@@ -722,6 +725,10 @@
       showCorners = false;
       showPerimeterOverlay = false;
       turn = 1;
+      if (window.pipaUpdateTurn) window.pipaUpdateTurn(1);
+      const l1=document.getElementById('fcPlayer1Label'), l2=document.getElementById('fcPlayer2Label');
+      if (l1) l1.firstChild.textContent = `🔵 Azul (${window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1'}): `;
+      if (l2) l2.firstChild.textContent = `🔴 Vermelho (${window.PIPA_MODE?.local ? (window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : 'Jogador 2') : 'IA'}): `;
       passed = { 1: false, 2: false };
       gameOver = false;
       document.getElementById("btnCorners").textContent = "🔍 Quinas";
@@ -735,8 +742,14 @@
       updateScores();
       updateIsoMissions();
       renderIsoComparator();
-      setStatus("Sua vez (Azul): Sua primeira peça deve cobrir o canto superior esquerdo (★)!");
+      const n1 = window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1';
+      setStatus(`${n1} (Azul): Sua primeira peça deve cobrir o canto superior esquerdo (★)!`);
     }
+
+    function activePieces() { return turn === 1 ? p1Pieces : p2Pieces; }
+    function activeHistory() { return turn === 1 ? p1PlacedHistory : p2PlacedHistory; }
+    function activeColorHex() { return turn === 1 ? '#2563eb' : '#dc2626'; }
+    function activePlayerName() { return window.pipaGetPlayerName ? window.pipaGetPlayerName(turn) : (turn === 1 ? 'Jogador 1' : 'Jogador 2'); }
 
     function setPieceFilter(filterName) {
       if (window.playSfx) window.playSfx('click');
@@ -750,11 +763,12 @@
     function updateSelectedInspector() {
       const el = document.getElementById("selectedInspector");
       if (!el) return;
-      if (p1Pieces.length === 0 || !p1Pieces[selectedIdx]) {
-        el.innerHTML = `<span>📐 Todas as 21 peças utilizadas!</span><span>Perímetro total: <strong>${computeBoardPerimeter(1)} u</strong></span>`;
+      const pieces = activePieces();
+      if (pieces.length === 0 || !pieces[selectedIdx]) {
+        el.innerHTML = `<span>📐 Todas as 21 peças utilizadas!</span><span>Perímetro total: <strong>${computeBoardPerimeter(turn)} u</strong></span>`;
         return;
       }
-      const p = p1Pieces[selectedIdx];
+      const p = activePieces()[selectedIdx];
       let isoNote = "";
       if (p.area === 4 && p.perim === 8) isoNote = " • <em>Forma mais compacta para A=4!</em>";
       else if (p.area === 4 && p.perim === 10) isoNote = " • <em>Alvo Missão 1 & 2!</em>";
@@ -763,23 +777,23 @@
     }
 
     function rotatePiece() {
-      if (gameOver || turn !== 1 || p1Pieces.length === 0) return;
+      if (gameOver || activePieces().length === 0) return;
       if (window.playSfx) window.playSfx('click');
       currentCoords = normalize(currentCoords.map(([r, c]) => [c, -r]));
       renderTray(); // A miniatura selecionada acompanha a orientação atual.
       renderBoard();
       updateTouchBar();
-      setStatus(`↻ Peça ${p1Pieces[selectedIdx].name} girada 90°. Confira a miniatura azul no inventário.`);
+      setStatus(`↻ Peça ${activePieces()[selectedIdx].name} girada 90°. Confira a miniatura de ${activePlayerName()}.`);
     }
 
     function flipPiece() {
-      if (gameOver || turn !== 1 || p1Pieces.length === 0) return;
+      if (gameOver || activePieces().length === 0) return;
       if (window.playSfx) window.playSfx('click');
       currentCoords = normalize(currentCoords.map(([r, c]) => [r, -c]));
       renderTray(); // O espelhamento fica visível no inventário e na prévia.
       renderBoard();
       updateTouchBar();
-      setStatus(`🪞 Peça ${p1Pieces[selectedIdx].name} espelhada. Confira a miniatura azul no inventário.`);
+      setStatus(`🪞 Peça ${activePieces()[selectedIdx].name} espelhada. Confira a miniatura de ${activePlayerName()}.`);
     }
 
     function toggleCornersHint() {
@@ -852,7 +866,7 @@
     }
 
     function handleCellClick(r, c) {
-      if (gameOver || turn !== 1 || p1Pieces.length === 0) return;
+      if (gameOver || activePieces().length === 0) return;
 
       // O clique apenas seleciona a posição. A peça só ocupa o tabuleiro
       // depois do botão explícito de confirmação, tanto no mouse quanto no toque.
@@ -862,7 +876,7 @@
       updateBoardPreview();
       updateTouchBar();
 
-      if (!isValidPlacement(1, currentCoords, r, c)) {
+      if (!isValidPlacement(turn, currentCoords, r, c)) {
         if (window.playSfx) window.playSfx('error');
         setStatus("⚠️ Essa posição não é válida. Escolha uma casa livre que respeite a regra das quinas.");
       } else {
@@ -884,7 +898,8 @@
       const cancelBtn = document.getElementById("btnCancelPlace");
       const activeAnchor = lockedAnchor || hoverAnchor;
 
-      if (!activeAnchor || p1Pieces.length === 0) {
+      const pieces = activePieces();
+      if (!activeAnchor || pieces.length === 0) {
         const mouseAvailable = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
         statusEl.textContent = mouseAvailable
           ? "Passe o mouse para visualizar. Clique na posição desejada e confirme antes de encaixar (ou use R / E)."
@@ -895,8 +910,8 @@
       }
 
       const [r, c] = activeAnchor;
-      const p = p1Pieces[selectedIdx];
-      const ok = isValidPlacement(1, currentCoords, r, c);
+      const p = pieces[selectedIdx];
+      const ok = isValidPlacement(turn, currentCoords, r, c);
 
       if (lockedAnchor) {
         cancelBtn.style.display = "inline-block";
@@ -926,59 +941,72 @@
     }
 
     function confirmPreviewPlace() {
-      if (gameOver || turn !== 1 || p1Pieces.length === 0 || !lockedAnchor) return;
+      const player = turn;
+      const pieces = activePieces();
+      if (gameOver || pieces.length === 0 || !lockedAnchor) return;
       const [r, c] = lockedAnchor;
-      if (!isValidPlacement(1, currentCoords, r, c)) {
+      if (!isValidPlacement(player, currentCoords, r, c)) {
         if (window.playSfx) window.playSfx('error');
         setStatus("⚠️ Posição inválida! A peça deve tocar apenas uma quina (vértice) da sua cor, nunca os lados.");
         return;
       }
       if (window.playSfx) window.playSfx('success');
-      const placedPiece = p1Pieces[selectedIdx];
-      currentCoords.forEach(([dr, dc]) => { board[r + dr][c + dc] = 1; });
-      p1PlacedHistory.push(placedPiece);
-      if (window.pipaMoveMade) window.pipaMoveMade();
-      if (!biggestPiece || placedPiece.area > biggestPiece.area) biggestPiece = placedPiece;
-      p1Pieces.splice(selectedIdx, 1);
+      const placedPiece = pieces[selectedIdx];
+      currentCoords.forEach(([dr, dc]) => { board[r + dr][c + dc] = player; });
+      activeHistory().push(placedPiece);
+      if (player === 1 && window.pipaMoveMade) window.pipaMoveMade();
+      if (player === 1 && (!biggestPiece || placedPiece.area > biggestPiece.area)) biggestPiece = placedPiece;
+      pieces.splice(selectedIdx, 1);
       selectedIdx = 0;
-      currentCoords = p1Pieces.length > 0 ? p1Pieces[0].coords : [];
+      currentCoords = pieces.length > 0 ? pieces[0].coords : [];
       lockedAnchor = null;
       hoverAnchor = null;
       document.getElementById("btnConfirmPlace").style.display = "none";
       document.getElementById("btnCancelPlace").style.display = "none";
-      passed[1] = false;
+      passed[player] = false;
 
       updateScores();
-      const completedMissions = updateIsoMissions();
+      const completedMissions = player === 1 ? updateIsoMissions() : [];
       if (completedMissions.length > 0 && window.pipaMarkMathGoal) window.pipaMarkMathGoal('missão de área e perímetro');
+      turn = player === 1 ? 2 : 1;
+      selectedIdx = 0;
+      currentCoords = activePieces().length > 0 ? activePieces()[0].coords : [];
+      if (window.pipaUpdateTurn) window.pipaUpdateTurn(turn);
+      updateScores();
       renderTray();
       updateSelectedInspector();
       renderBoard();
       updateTouchBar();
-
-      turn = 2;
-      if (completedMissions.length > 0) {
-        setStatus(`🎉 ${completedMissions.join(' & ')} concluída! Vez da IA (Vermelho)...`);
-      } else {
-        setStatus(`Peça ${placedPiece.name} (A=${placedPiece.area} u², P=${placedPiece.perim} u) posicionada! Vez da IA...`);
-      }
-      setTimeout(cpuTurn, 650);
+      const nextName = window.PIPA_MODE?.local ? activePlayerName() : 'IA';
+      const missionText = completedMissions.length > 0 ? `🎉 ${completedMissions.join(' & ')} concluída! ` : '';
+      setStatus(`${missionText}${activePlayerNameFor(player)} posicionou ${placedPiece.name} (A=${placedPiece.area} u², P=${placedPiece.perim} u). ${window.PIPA_MODE?.local ? `Vez de ${nextName}.` : 'Vez da IA (Vermelho)...'}`);
+      if (turn === 2 && !window.PIPA_MODE?.local) setTimeout(cpuTurn, 650);
+      if (p1Pieces.length === 0 && p2Pieces.length === 0) finishGame();
     }
+    function activePlayerNameFor(player) { return window.pipaGetPlayerName ? window.pipaGetPlayerName(player) : (player === 1 ? 'Jogador 1' : 'Jogador 2'); }
 
     function passTurn() {
-      if (gameOver || turn !== 1) return;
+      if (gameOver) return;
+      const player = turn;
       if (window.playSfx) window.playSfx('click');
-      passed[1] = true;
+      passed[player] = true;
       lockedAnchor = null;
       hoverAnchor = null;
       document.getElementById("btnConfirmPlace").style.display = "none";
       document.getElementById("btnCancelPlace").style.display = "none";
+      turn = player === 1 ? 2 : 1;
+      selectedIdx = 0;
+      currentCoords = activePieces().length > 0 ? activePieces()[0].coords : [];
+      if (passed[1] && passed[2]) { finishGame(); return; }
+      if (window.pipaUpdateTurn) window.pipaUpdateTurn(turn);
+      renderTray();
+      updateSelectedInspector();
+      renderBoard();
+      updateScores();
       updateBoardPreview();
       updateTouchBar();
-      if (passed[1] && passed[2]) { finishGame(); return; }
-      turn = 2;
-      setStatus("Você passou a vez. Vez da IA (Vermelho)...");
-      setTimeout(cpuTurn, 650);
+      setStatus(`${activePlayerNameFor(player)} passou a vez. ${window.PIPA_MODE?.local ? `Agora é a vez de ${activePlayerName()}.` : 'Vez da IA (Vermelho)...'}`);
+      if (turn === 2 && !window.PIPA_MODE?.local) setTimeout(cpuTurn, 650);
     }
 
     function getAllOrientations(baseCoords) {
@@ -1037,14 +1065,22 @@
         updateScores();
         renderBoard();
         turn = 1;
-        setStatus("Sua vez (Azul)! Escolha uma peça, gire/espelhe e encaixe no tabuleiro.");
+        selectedIdx = 0;
+        currentCoords = p1Pieces.length > 0 ? p1Pieces[0].coords : [];
+        if (window.pipaUpdateTurn) window.pipaUpdateTurn(1);
+        renderTray(); updateSelectedInspector(); updateScores();
+        setStatus(`${activePlayerNameFor(1)} (Azul)! Escolha uma peça, gire/espelhe e encaixe no tabuleiro.`);
       } else {
         passed[2] = true;
         if (passed[1] && passed[2]) {
           finishGame();
         } else {
           turn = 1;
-          setStatus("🤖 A IA não tem jogadas e passou a vez. Sua vez (Azul)!");
+          selectedIdx = 0;
+          currentCoords = p1Pieces.length > 0 ? p1Pieces[0].coords : [];
+          if (window.pipaUpdateTurn) window.pipaUpdateTurn(1);
+          renderTray(); updateSelectedInspector(); updateScores();
+          setStatus(`🤖 A IA não tem jogadas e passou a vez. Vez de ${activePlayerNameFor(1)} (Azul)!`);
         }
       }
     }
@@ -1054,19 +1090,22 @@
       const s1 = Number(document.getElementById("score1").textContent);
       const s2 = Number(document.getElementById("score2").textContent);
       const p1 = computeBoardPerimeter(1);
+      const local = !!window.PIPA_MODE?.local;
+      const n1 = activePlayerNameFor(1), n2 = activePlayerNameFor(2);
       let result = 'draw';
       if (s1 > s2) {
         result = 'win';
-        setStatus(`🏆 Fim de jogo: você cobriu ${s1}/${TOTAL} casas (${formatAreaFraction(s1)}) contra ${s2}/${TOTAL} da IA!`);
+        setStatus(`🏆 Fim de jogo: ${n1} cobriu ${s1}/${TOTAL} casas (${formatAreaFraction(s1)}) contra ${s2}/${TOTAL} de ${local ? n2 : 'IA'}!`);
       } else if (s2 > s1) {
-        result = 'loss';
-        setStatus(`🤖 Fim de jogo: a IA cobriu ${s2}/${TOTAL} casas contra ${s1}/${TOTAL} suas.`);
+        result = local ? 'draw' : 'loss';
+        setStatus(local ? `🏆 Fim de jogo: ${n2} cobriu ${s2}/${TOTAL} casas e venceu!` : `🤖 Fim de jogo: a IA cobriu ${s2}/${TOTAL} casas contra ${s1}/${TOTAL} suas.`);
       } else {
         setStatus(`🤝 Fim de jogo: empate em ${s1}/${TOTAL} casas!`);
       }
       if (window.pipaEndMatch) window.pipaEndMatch({
-        result,
-        detail: `Área: você <strong>${s1}</strong> • IA <strong>${s2}</strong> (de ${TOTAL} casas). Seu perímetro: ${p1} u.`,
+        result, vsAI: !local,
+        title: local ? (s1===s2 ? '🤝 Empate!' : `🏆 ${s1>s2?n1:n2} venceu!`) : undefined,
+        detail: `Área: ${n1} <strong>${s1}</strong> • ${local?n2:'IA'} <strong>${s2}</strong> (de ${TOTAL} casas). Perímetros: ${p1} u e ${computeBoardPerimeter(2)} u.`,
         best: biggestPiece ? `Encaixou a peça ${biggestPiece.name} (área ${biggestPiece.area} u², perímetro ${biggestPiece.perim} u).` : '',
         rematch: initGame
       });
@@ -1088,7 +1127,7 @@
       document.getElementById("frac2").textContent = formatAreaFraction(s2);
       document.getElementById("perim1").textContent = p1;
       document.getElementById("perim2").textContent = p2;
-      document.getElementById("remCount").textContent = p1Pieces.length;
+      document.getElementById("remCount").textContent = activePieces().length;
     }
 
     function updateIsoMissions() {
@@ -1252,7 +1291,9 @@
     function renderTray() {
       const tray = document.getElementById("piecesTray");
       tray.innerHTML = "";
-      p1Pieces.forEach((p, idx) => {
+      const pieces = activePieces();
+      const pieceColor = activeColorHex();
+      pieces.forEach((p, idx) => {
         if (pieceFilter === 'area4' && p.area !== 4) return;
         if (pieceFilter === 'perim10' && p.perim !== 10) return;
         if (pieceFilter === 'perim8' && p.perim !== 8) return;
@@ -1290,7 +1331,7 @@
             const sq = document.createElement("div");
             sq.className = "mini-sq";
             const filled = displayCoords.some(([pr, pc]) => pr === r && pc === c);
-            sq.style.background = filled ? "#2563eb" : "transparent";
+            sq.style.background = filled ? pieceColor : "transparent";
             mini.appendChild(sq);
           }
         }
@@ -1316,13 +1357,13 @@
       const previewSet = new Set();
       let previewValid = false;
       const activeAnchor = lockedAnchor || hoverAnchor;
-      if (activeAnchor && turn === 1 && p1Pieces.length > 0) {
-        previewValid = isValidPlacement(1, currentCoords, activeAnchor[0], activeAnchor[1]);
+      if (activeAnchor && activePieces().length > 0) {
+        previewValid = isValidPlacement(turn, currentCoords, activeAnchor[0], activeAnchor[1]);
         currentCoords.forEach(([dr, dc]) => {
           previewSet.add(`${activeAnchor[0]+dr},${activeAnchor[1]+dc}`);
         });
       }
-      const validCorners = showCorners ? getValidCornersSet(1) : new Set();
+      const validCorners = showCorners ? getValidCornersSet(turn) : new Set();
 
       for (let i = 0; i < grid.children.length; i++) {
         const r = Math.floor(i / SIZE);
@@ -1383,7 +1424,7 @@
     });
 
     function setStatus(msg) { document.getElementById("statusBanner").textContent = msg; }
-    initGame();
+    window.pipaGameReady(initGame);
   </script>
 </body>
 </html>

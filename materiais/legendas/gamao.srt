@@ -1,0 +1,113 @@
+1
+00:00:00,000 --> 00:00:03,000
+Olá!
+
+2
+00:00:03,000 --> 00:00:06,000
+Neste vídeo vamos aprender Gamão.
+
+3
+00:00:06,000 --> 00:00:16,000
+Percorrer as 24 casas com todas as suas
+peças, levar as peças ao quadrante final e
+
+4
+00:00:16,000 --> 00:00:21,000
+Observe o tabuleiro, acompanhe as jogadas
+e pense nas possibilidades.
+
+5
+00:00:22,000 --> 00:00:25,000
+Este é o Gamão.
+
+6
+00:00:25,000 --> 00:00:36,000
+O tabuleiro tem vinte e quatro casas,
+quatro quadrantes de seis casas, uma barra
+
+7
+00:00:36,000 --> 00:00:42,000
+Cada lado controla peças de uma cor e
+avança em um sentido.
+
+8
+00:00:45,000 --> 00:00:48,000
+Na sua vez, role dois dados.
+
+9
+00:00:48,000 --> 00:00:51,000
+Cada número vale um movimento.
+
+10
+00:00:51,000 --> 00:00:59,000
+Se os dados forem iguais, é um duplo: você
+poderá fazer quatro movimentos daquele
+
+11
+00:00:59,000 --> 00:01:06,000
+Use os movimentos em peças diferentes ou
+na mesma peça, respeitando as casas
+
+12
+00:01:09,000 --> 00:01:14,000
+Clique numa peça sua e escolha um destino
+permitido.
+
+13
+00:01:14,000 --> 00:01:20,000
+Uma casa com duas ou mais peças do
+adversário está bloqueada.
+
+14
+00:01:20,000 --> 00:01:28,000
+Se houver apenas uma peça adversária, ela
+pode ser capturada e vai para a barra
+
+15
+00:01:28,000 --> 00:01:34,000
+Se tiver uma peça sua na barra, ela
+precisa voltar primeiro.
+
+16
+00:01:36,000 --> 00:01:45,000
+Ao reunir duas ou mais peças em três casas
+consecutivas, você forma um muro, também
+
+17
+00:01:45,000 --> 00:01:49,000
+Ele impede o adversário de atravessar
+essas casas.
+
+18
+00:01:49,000 --> 00:01:54,000
+Observe as faces dos dados que podem ficar
+bloqueadas.
+
+19
+00:01:57,000 --> 00:02:04,000
+Quando todas as suas peças estiverem no
+quadrante final, você poderá começar a
+
+20
+00:02:04,000 --> 00:02:09,000
+O primeiro participante que retirar todas
+as suas peças vence.
+
+21
+00:02:09,000 --> 00:02:13,000
+Planeje seus movimentos e proteja suas
+peças!
+
+22
+00:02:16,000 --> 00:02:22,000
+Agora você já conhece o objetivo e as
+regras principais de Gamão.
+
+23
+00:02:22,000 --> 00:02:35,000
+Antes da partida oficial, experimente o
+modo Aprender Jogando, confira as
+
+24
+00:02:35,000 --> 00:02:38,000
+Boa partida!

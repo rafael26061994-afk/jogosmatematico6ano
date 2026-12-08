@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#1e3a8a" />
   <link rel="icon" href="../assets/icons/icon-192.png" />
   <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/pipa-learning.css" />
   <style>
     .trees-wrap {
       display: grid;
@@ -573,6 +574,8 @@
   </div>
 
   <script src="../assets/ui.js"></script>
+  <script src="../assets/pipa-learning-content.js"></script>
+  <script src="../assets/pipa-learning.js"></script>
   <script>
     const STEPS = {2:3, 3:5, 4:7, 5:9, 6:11, 7:13, 8:11, 9:9, 10:7, 11:5, 12:3};
     const WAYS_36 = {2:1, 3:2, 4:3, 5:4, 6:5, 7:6, 8:5, 9:4, 10:3, 11:2, 12:1};
@@ -602,6 +605,7 @@
     }
 
     function resetGame() {
+      if (window.PIPA_MODE) document.getElementById("modeSelect").value = window.PIPA_MODE.ai ? "cpu" : "2p";
       saved = {1: {}, 2: {}};
       for (let c = 2; c <= 12; c++) { saved[1][c] = 0; saved[2][c] = 0; }
       temp = {};
@@ -613,7 +617,9 @@
       hoverCols = [];
       rollsInTurn = 0;
       document.getElementById("p2Name").textContent =
-        document.getElementById("modeSelect").value === "cpu" ? "Computador (IA)" : "Jogador 2";
+        document.getElementById("modeSelect").value === "cpu" ? "Computador (IA)" : (window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : "Jogador 2");
+      const p1Label = document.getElementById("pill1");
+      if (p1Label) p1Label.querySelector('span').textContent = window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1';
       document.getElementById("diceRow").innerHTML =
         '<div class="die-placeholder">?</div><div class="die-placeholder">?</div><div class="die-placeholder">?</div><div class="die-placeholder">?</div>';
       document.getElementById("pairOptions").innerHTML = "";
@@ -1127,10 +1133,10 @@
         updateUI(`🏆 ${winner} conquistou 3 palmeiras e venceu!`);
         if (window.pipaEndMatch) {
           window.pipaEndMatch({
-            result: turn === 1 || !vsAI ? 'win' : 'loss',
+            result: turn === 1 ? 'win' : (vsAI ? 'loss' : 'draw'),
             vsAI,
-            title: vsAI ? (turn === 1 ? '🏆 Vitória!' : '🤖 Desta vez a IA venceu') : `🏆 Vitória do ${winner}!`,
-            detail: `Palmeiras: Jogador 1 <strong>${countWins(1)}</strong> • ${playerName(2)} <strong>${countWins(2)}</strong>`,
+            title: vsAI ? (turn === 1 ? '🏆 Vitória!' : '🤖 Desta vez a IA venceu') : `🏆 Vitória de ${winner}!`,
+            detail: `Palmeiras: ${playerName(1)} <strong>${countWins(1)}</strong> • ${playerName(2)} <strong>${countWins(2)}</strong>`,
             best: bestBank ? bestBank.desc : '',
             rematch: resetGame
           });
@@ -1153,6 +1159,7 @@
       document.getElementById("pairOptions").innerHTML = "";
       document.getElementById("btnRoll").disabled = isCpuTurn();
       document.getElementById("btnBank").disabled = true;
+      if (window.pipaUpdateTurn) window.pipaUpdateTurn(turn);
       updateUI(`Vez de ${playerName(turn)}!`);
       if (isCpuTurn() && !gameOver) {
         setTimeout(rollDice, 850);
@@ -1164,8 +1171,8 @@
     }
 
     function playerName(p) {
-      if (p === 1) return "Jogador 1";
-      return document.getElementById("modeSelect").value === "cpu" ? "Computador (IA)" : "Jogador 2";
+      if (p === 1) return window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : "Jogador 1";
+      return document.getElementById("modeSelect").value === "cpu" ? "Computador (IA)" : (window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : "Jogador 2");
     }
 
     function countWins(p) {
@@ -1218,12 +1225,13 @@
       document.getElementById("activeCount").textContent = `${act.length}/3`;
       document.getElementById("pill1").classList.toggle("active", turn === 1);
       document.getElementById("pill2").classList.toggle("active", turn === 2);
+      if (window.pipaUpdateTurn) window.pipaUpdateTurn(turn);
 
       renderOraclePanel();
       renderTrees();
     }
 
-    resetGame();
+    window.pipaGameReady(resetGame);
   </script>
 </body>
 </html>

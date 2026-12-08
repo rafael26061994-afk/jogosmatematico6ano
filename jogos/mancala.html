@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#1e3a8a" />
   <link rel="icon" href="../assets/icons/icon-192.png" />
   <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/pipa-learning.css" />
   <style>
     .mancala-board {
       background: linear-gradient(135deg, #92400e, #78350f);
@@ -487,6 +488,8 @@
   </div>
 
   <script src="../assets/ui.js"></script>
+  <script src="../assets/pipa-learning-content.js"></script>
+  <script src="../assets/pipa-learning.js"></script>
   <script>
     /* ================= ESTADO ================= */
     let board = [];
@@ -593,17 +596,25 @@
     }
 
     function cellName(idx) {
-      if (idx === 6) return 'seu armazém';
-      if (idx === 13) return 'o armazém da IA';
-      if (idx < 6) return `sua Cova ${idx}`;
-      return `a cova ${idx} da IA`;
+      const local = !!window.PIPA_MODE?.local;
+      const n1 = window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1';
+      const n2 = window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : 'Jogador 2';
+      if (idx === 6) return local ? `armazém de ${n1}` : 'seu armazém';
+      if (idx === 13) return local ? `armazém de ${n2}` : 'o armazém da IA';
+      if (idx < 6) return local ? `Cova ${idx} de ${n1}` : `sua Cova ${idx}`;
+      return local ? `Cova ${idx} de ${n2}` : `a cova ${idx} da IA`;
     }
 
     /* ================= PARTIDA LIVRE ================= */
     function initGame() {
       board = [];
       for (let i = 0; i < 14; i++) board.push(i === 6 || i === 13 ? 0 : seedsPerPit);
+      const upperLabel = document.querySelector('#cpuStoreBox > div:first-child');
+      const lowerLabel = document.querySelector('#playerStoreBox > div:first-child');
+      if (upperLabel) upperLabel.textContent = window.PIPA_MODE?.local ? `🟠 ${window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : 'Jogador 2'}` : '🤖 IA';
+      if (lowerLabel) lowerLabel.textContent = `🔵 ${window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1'}`;
       turn = 'p';
+      if (window.pipaUpdateTurn) window.pipaUpdateTurn(1);
       inspectedPit = null;
       revealedPit = null;
       gameOver = false;
@@ -640,9 +651,14 @@
     function handlePitClick(pitIdx) {
       if (creatorEditing) return;
       if (predictionState && predictionState.stage === 'target') { choosePredictionTarget(pitIdx); return; }
-      if (gameOver || isAnimating || turn !== 'p' || pitIdx < 0 || pitIdx > 5 || board[pitIdx] === 0) return;
+      const isP1Pit = pitIdx >= 0 && pitIdx <= 5;
+      const isP2Pit = pitIdx >= 7 && pitIdx <= 12;
+      const isActivePit = turn === 'p' ? isP1Pit : (!!window.PIPA_MODE?.local && turn === 'c' && isP2Pit);
+      if (gameOver || isAnimating || !isActivePit || board[pitIdx] === 0) return;
       if (predictionState) return;
-      if (predictEnabled && predictionsUsed < MAX_PREDICTIONS && isDecisiveMoment()) {
+      // O ciclo de previsão é um recurso individual da versão original; no duelo local
+      // ele fica desativado para não expor ou atrasar a vez do segundo participante.
+      if (!window.PIPA_MODE?.local && predictEnabled && predictionsUsed < MAX_PREDICTIONS && isDecisiveMoment()) {
         startPrediction(pitIdx);
         return;
       }
@@ -876,7 +892,7 @@
           board[isPlayer ? 6 : 13] += capturedCount;
           board[opp] = 0;
           board[idx] = 0;
-          capturedMsg = isPlayer ? ` 🎯 Você capturou ${capturedCount} sementes!` : ` 🤖 A IA capturou ${capturedCount} sementes!`;
+          capturedMsg = isPlayer ? ` 🎯 ${window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1'} capturou ${capturedCount} sementes!` : (window.PIPA_MODE?.local ? ` 🎯 ${window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : 'Jogador 2'} capturou ${capturedCount} sementes!` : ` 🤖 A IA capturou ${capturedCount} sementes!`);
         }
       }
 
@@ -927,9 +943,10 @@
       if (checkEnd()) return;
 
       if (extraTurn) {
-        if (isPlayer) {
+        if (isPlayer || window.PIPA_MODE?.local) {
           updateInspector(null);
-          setStatus(`⭐ Jogada bônus! ${S} = 13 × ${q} + ${r} levou a última semente ao armazém. Jogue de novo.`);
+          const name = isPlayer ? (window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1') : (window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : 'Jogador 2');
+          setStatus(`⭐ Jogada bônus de ${name}! ${S} = 13 × ${q} + ${r} levou a última semente ao próprio armazém. Jogue de novo.`);
         } else {
           setStatus('🤖 A IA caiu no armazém dela e joga de novo...');
           setTimeout(cpuTurn, 900);
@@ -940,12 +957,21 @@
       if (isPlayer) {
         turn = 'c';
         updateInspector(null);
-        setStatus(`Semeadura concluída!${capturedMsg} Vez da IA...`);
-        setTimeout(cpuTurn, 950);
+        if (window.pipaUpdateTurn) window.pipaUpdateTurn(2);
+        if (window.PIPA_MODE?.local) {
+          render();
+          setStatus(`Semeadura concluída!${capturedMsg} Vez de ${window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : 'Jogador 2'}: escolha uma das seis covas de cima.`);
+        } else {
+          setStatus(`Semeadura concluída!${capturedMsg} Vez da IA...`);
+          setTimeout(cpuTurn, 950);
+        }
       } else {
         turn = 'p';
+        if (window.pipaUpdateTurn) window.pipaUpdateTurn(1);
         render();
-        setStatus(`A IA semeou.${capturedMsg} Sua vez: toque numa cova de baixo.`);
+        setStatus(window.PIPA_MODE?.local
+          ? `Semeadura concluída!${capturedMsg} Vez de ${window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1'}: escolha uma das seis covas de baixo.`
+          : `A IA semeou.${capturedMsg} Sua vez: toque numa cova de baixo.`);
       }
     }
 
@@ -992,20 +1018,24 @@
       render();
       const p = board[6];
       const c = board[13];
+      const local = !!window.PIPA_MODE?.local;
+      const n1 = window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1';
+      const n2 = window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : 'Jogador 2';
       let result = 'draw';
       if (p > c) {
         result = 'win';
-        setStatus(`🏆 Vitória! Você venceu por ${p} a ${c} sementes.`);
+        setStatus(`🏆 ${n1} venceu por ${p} a ${c} sementes.`);
       } else if (c > p) {
-        result = 'loss';
-        setStatus(`🤖 A IA venceu por ${c} a ${p} sementes. Que tal uma revanche?`);
+        result = local ? 'draw' : 'loss';
+        setStatus(local ? `🏆 ${n2} venceu por ${c} a ${p} sementes.` : `🤖 A IA venceu por ${c} a ${p} sementes. Que tal uma revanche?`);
       } else {
         setStatus(`🤝 Empate em ${p} sementes!`);
       }
       if (window.pipaEndMatch) {
         window.pipaEndMatch({
-          result,
-          detail: `Seu armazém: <strong>${p}</strong> • IA: <strong>${c}</strong> (de ${seedsPerPit * 12} sementes)`,
+          result, vsAI: !local,
+          title: local ? (p===c ? '🤝 Empate!' : `🏆 ${p>c?n1:n2} venceu!`) : undefined,
+          detail: `${n1}: <strong>${p}</strong> • ${local?n2:'IA'}: <strong>${c}</strong> (de ${seedsPerPit * 12} sementes)`,
           best: bestMove ? bestMove.desc : '',
           rematch: initGame
         });
@@ -1554,12 +1584,18 @@
       for (let i = 12; i >= 7; i--) {
         const div = document.createElement('div');
         div.className = 'pit';
-        div.innerHTML = `<span class="pit-num">${board[i]}</span>${renderSeedsDots(board[i])}<span class="pit-idx">IA ${i}</span>`;
+        div.tabIndex = (window.PIPA_MODE?.local && turn === 'c' && !gameOver && board[i] > 0) ? 0 : -1;
+        div.setAttribute('role', 'button');
+        div.setAttribute('aria-label', `Cova ${i} de ${window.PIPA_MODE?.local && window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : 'IA'} com ${board[i]} sementes`);
+        div.innerHTML = `<span class="pit-num">${board[i]}</span>${renderSeedsDots(board[i])}<span class="pit-idx">${window.PIPA_MODE?.local ? 'Cova' : 'IA'} ${i}</span>`;
         const cell = i;
         div.onclick = () => {
           if (creatorEditing) { editCell(cell); return; }
-          if (predictionState && predictionState.stage === 'target') choosePredictionTarget(cell);
+          if (predictionState && predictionState.stage === 'target') { choosePredictionTarget(cell); return; }
+          if (window.PIPA_MODE?.local) handlePitClick(cell);
         };
+        if (window.PIPA_MODE?.local && turn === 'c' && board[i] > 0 && !gameOver) div.classList.add('player-pit');
+        div.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && window.PIPA_MODE?.local) { e.preventDefault(); handlePitClick(cell); } };
         cpuRow.appendChild(div);
       }
 
@@ -1645,7 +1681,7 @@
       }, 120);
     });
 
-    initGame();
+    window.pipaGameReady(initGame);
   </script>
 </body>
 </html>

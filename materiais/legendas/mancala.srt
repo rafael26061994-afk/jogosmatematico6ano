@@ -1,0 +1,100 @@
+1
+00:00:00,000 --> 00:00:03,000
+Olá!
+
+2
+00:00:03,000 --> 00:00:06,000
+Neste vídeo vamos aprender Mancala.
+
+3
+00:00:06,000 --> 00:00:13,000
+Terminar com mais sementes no próprio
+armazém, usando semeadura, captura e
+
+4
+00:00:13,000 --> 00:00:18,000
+Observe o tabuleiro, acompanhe as jogadas
+e pense nas possibilidades.
+
+5
+00:00:19,000 --> 00:00:23,000
+Mancala é uma família de jogos de
+semeadura.
+
+6
+00:00:23,000 --> 00:00:32,000
+Nesta versão do laboratório, chamada
+Kalah, o tabuleiro tem duas fileiras de
+
+7
+00:00:32,000 --> 00:00:39,000
+Cada participante controla as seis covas
+do seu lado e o armazém correspondente.
+
+8
+00:00:42,000 --> 00:00:48,000
+Na sua vez, escolha uma cova do seu lado
+que tenha sementes.
+
+9
+00:00:48,000 --> 00:00:56,000
+Retire todas elas e distribua uma por uma
+pelas casas seguintes, seguindo o percurso
+
+10
+00:00:56,000 --> 00:01:00,000
+Durante a distribuição, pule o armazém do
+adversário.
+
+11
+00:01:04,000 --> 00:01:11,000
+Se a última semente cair no seu próprio
+armazém, você ganha outra jogada.
+
+12
+00:01:11,000 --> 00:01:23,000
+Se cair numa cova vazia do seu lado e a
+cova oposta tiver sementes, você captura
+
+13
+00:01:27,000 --> 00:01:34,000
+A quantidade de sementes da cova ajuda a
+prever onde a distribuição vai terminar.
+
+14
+00:01:34,000 --> 00:01:39,000
+Dividir por treze ajuda a estudar voltas
+completas e resto.
+
+15
+00:01:39,000 --> 00:01:45,000
+Observe também as covas opostas para
+preparar capturas e proteger suas
+
+16
+00:01:49,000 --> 00:01:59,000
+Quando um dos lados fica sem sementes nas
+covas, as sementes restantes do outro lado
+
+17
+00:01:59,000 --> 00:02:02,000
+Conte os dois armazéns.
+
+18
+00:02:02,000 --> 00:02:09,000
+Quem tiver mais sementes vence; se os
+totais forem iguais, a partida termina
+
+19
+00:02:12,000 --> 00:02:18,000
+Agora você já conhece o objetivo e as
+regras principais de Mancala.
+
+20
+00:02:18,000 --> 00:02:31,000
+Antes da partida oficial, experimente o
+modo Aprender Jogando, confira as
+
+21
+00:02:31,000 --> 00:02:34,000
+Boa partida!

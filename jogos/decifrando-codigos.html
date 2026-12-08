@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#1e3a8a" />
   <link rel="icon" href="../assets/icons/icon-192.png" />
   <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/pipa-learning.css" />
   <style>
     .tiles-row {
       display: flex;
@@ -452,11 +453,15 @@
   </div>
 
   <script src="../assets/ui.js"></script>
+  <script src="../assets/pipa-learning-content.js"></script>
+  <script src="../assets/pipa-learning.js"></script>
   <script>
     let deck = [];
     let playerTiles = [];
     let cpuTiles = [];
     let clueTile = null;
+    let localHands = null;
+    let localPlayer = 1;
     let selectedCpuIdx = null;
     let canEndTurn = false;
     let gameOver = false;
@@ -495,6 +500,9 @@
       cpuTiles = deck.splice(0, 4);
       sortTiles(playerTiles);
       sortTiles(cpuTiles);
+      localHands = window.PIPA_MODE?.local ? [playerTiles, cpuTiles] : null;
+      localPlayer = 1;
+      if (window.PIPA_MODE?.local && window.pipaUpdateTurn) window.pipaUpdateTurn(1);
       selectedCpuIdx = null;
       canEndTurn = false;
       gameOver = false;
@@ -512,8 +520,9 @@
     function drawPlayerClue() {
       if (deck.length > 0) {
         clueTile = deck.pop();
+        const activeName = window.PIPA_MODE?.local && window.pipaGetPlayerName ? window.pipaGetPlayerName(localPlayer) : 'Você';
         document.getElementById("clueDisplay").innerHTML =
-          `Sua Peça-Pista sorteada: <span class="badge ${clueTile.color==='black'?'badge-6':'badge-both'}">${clueTile.color==='black'?'PRETA':'BRANCA'} • Nº ${clueTile.val}</span>`;
+          `${activeName}: sua Peça-Pista sorteada: <span class="badge ${clueTile.color==='black'?'badge-6':'badge-both'}">${clueTile.color==='black'?'PRETA':'BRANCA'} • Nº ${clueTile.val}</span>`;
       } else {
         clueTile = null;
         document.getElementById("clueDisplay").textContent = "Monte central vazio! Faça seus palpites.";
@@ -521,7 +530,24 @@
       document.getElementById("continueArea").style.display = "none";
       document.getElementById("guessArea").style.display = "none";
       render();
-      setStatus("Sua vez! Use a Grade Zebra ou clique em uma peça '?' do oponente para deduzir o número.");
+      const activeName = window.PIPA_MODE?.local && window.pipaGetPlayerName ? window.pipaGetPlayerName(localPlayer) : 'Você';
+      const opponentName = window.PIPA_MODE?.local && window.pipaGetPlayerName ? window.pipaGetPlayerName(localPlayer === 1 ? 2 : 1) : 'Computador';
+      setStatus(`${activeName}, sua vez! Use a Grade Zebra ou clique em uma peça '?' de ${opponentName} para deduzir o número.`);
+    }
+
+    function switchLocalCodeTurn() {
+      if (!window.PIPA_MODE?.local || gameOver || !localHands) return;
+      localPlayer = localPlayer === 1 ? 2 : 1;
+      playerTiles = localHands[localPlayer - 1];
+      cpuTiles = localHands[2 - localPlayer];
+      selectedCpuIdx = null;
+      canEndTurn = false;
+      showInterval = false;
+      parityFilter = 'all';
+      focusedNumCol = null;
+      conflictRows.clear();
+      if (window.pipaUpdateTurn) window.pipaUpdateTurn(localPlayer);
+      drawPlayerClue();
     }
 
     function analyzeCpuTarget(idx) {
@@ -946,13 +972,25 @@
         render();
         if (cpuTiles.every(t => t.revealed)) {
           gameOver = true;
-          setStatus("🏆 Você decifrou todo o código da IA!");
-          if (window.pipaEndMatch) window.pipaEndMatch({
-            result: 'win',
-            detail: `Peças suas ainda secretas: <strong>${playerTiles.filter(t => !t.revealed).length}</strong>`,
-            best: bestStreak >= 2 ? `${bestStreak} acertos seguidos num só turno.` : '',
-            rematch: initGame
-          });
+          if (window.PIPA_MODE?.local) {
+            const winner = window.pipaGetPlayerName ? window.pipaGetPlayerName(localPlayer) : `Jogador ${localPlayer}`;
+            const other = window.pipaGetPlayerName ? window.pipaGetPlayerName(localPlayer === 1 ? 2 : 1) : `Jogador ${localPlayer === 1 ? 2 : 1}`;
+            setStatus(`🏆 ${winner} decifrou todo o código de ${other}!`);
+            if (window.pipaEndMatch) window.pipaEndMatch({
+              result: localPlayer === 1 ? 'win' : 'draw', vsAI: false,
+              title: `🏆 ${winner} venceu!`,
+              detail: `${winner} decifrou as quatro peças do código adversário.`,
+              best: bestStreak >= 2 ? `${bestStreak} acertos seguidos num só turno.` : '', rematch: initGame
+            });
+          } else {
+            setStatus("🏆 Você decifrou todo o código da IA!");
+            if (window.pipaEndMatch) window.pipaEndMatch({
+              result: 'win',
+              detail: `Peças suas ainda secretas: <strong>${playerTiles.filter(t => !t.revealed).length}</strong>`,
+              best: bestStreak >= 2 ? `${bestStreak} acertos seguidos num só turno.` : '',
+              rematch: initGame
+            });
+          }
           return;
         }
         canEndTurn = true;
@@ -973,8 +1011,14 @@
           clueTile = null;
         }
         render();
-        setStatus(`❌ Errou! Não era ${num} (já marcado como ✗ na Grade Zebra). Sua Peça-Pista entrou aberta. Vez da IA...`);
-        setTimeout(cpuTurn, 1300);
+        if (window.PIPA_MODE?.local) {
+          const nextName = window.pipaGetPlayerName ? window.pipaGetPlayerName(localPlayer === 1 ? 2 : 1) : `Jogador ${localPlayer === 1 ? 2 : 1}`;
+          setStatus(`❌ Errou! Não era ${num}. Sua Peça-Pista entrou aberta. Próxima vez: ${nextName}.`);
+          setTimeout(switchLocalCodeTurn, 1100);
+        } else {
+          setStatus(`❌ Errou! Não era ${num} (já marcado como ✗ na Grade Zebra). Sua Peça-Pista entrou aberta. Vez da IA...`);
+          setTimeout(cpuTurn, 1300);
+        }
       }
     }
 
@@ -991,8 +1035,14 @@
       canEndTurn = false;
       document.getElementById("continueArea").style.display = "none";
       render();
-      setStatus("Peça-Pista guardada em segredo! Vez da IA...");
-      setTimeout(cpuTurn, 1100);
+      if (window.PIPA_MODE?.local) {
+        const nextName = window.pipaGetPlayerName ? window.pipaGetPlayerName(localPlayer === 1 ? 2 : 1) : `Jogador ${localPlayer === 1 ? 2 : 1}`;
+        setStatus(`Peça-Pista guardada em segredo! Próxima vez: ${nextName}.`);
+        setTimeout(switchLocalCodeTurn, 900);
+      } else {
+        setStatus("Peça-Pista guardada em segredo! Vez da IA...");
+        setTimeout(cpuTurn, 1100);
+      }
     }
 
     function cpuTurn() {
@@ -1078,6 +1128,17 @@
 
     function render() {
       const cpuRow = document.getElementById("cpuRow");
+      const cpuHeading = cpuRow?.parentElement?.querySelector('h3');
+      const playerHeading = document.getElementById("playerRow")?.parentElement?.querySelector('h3');
+      if (window.PIPA_MODE?.local) {
+        const opponent = window.pipaGetPlayerName ? window.pipaGetPlayerName(localPlayer === 1 ? 2 : 1) : `Jogador ${localPlayer === 1 ? 2 : 1}`;
+        const active = window.pipaGetPlayerName ? window.pipaGetPlayerName(localPlayer) : `Jogador ${localPlayer}`;
+        if (cpuHeading) cpuHeading.textContent = `🔐 Código Secreto de ${opponent} (clique em uma peça ? para adivinhar)`;
+        if (playerHeading) playerHeading.textContent = `🧑‍🎓 Código de ${active} (peças com ★ já foram reveladas)`;
+      } else {
+        if (cpuHeading) cpuHeading.textContent = '🤖 Código Secreto do Oponente (Clique em uma peça "?" para adivinhar)';
+        if (playerHeading) playerHeading.textContent = '🧑‍🎓 Seu Código (Peças com ★ já foram reveladas ao oponente)';
+      }
       cpuRow.innerHTML = "";
       cpuTiles.forEach((t, i) => {
         const div = document.createElement("div");
@@ -1100,7 +1161,7 @@
     }
 
     function setStatus(txt) { document.getElementById("statusBanner").textContent = txt; }
-    initGame();
+    window.pipaGameReady(initGame);
   </script>
 </body>
 </html>

@@ -1,0 +1,22 @@
+.pipa-learning-shade{position:fixed;inset:0;z-index:10050;background:rgba(7,18,38,.84);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;font-family:inherit}
+.pipa-learning-card{width:min(960px,100%);max-height:min(92vh,920px);overflow:auto;background:#f8fafc;color:#0f172a;border:3px solid #60a5fa;border-radius:22px;box-shadow:0 25px 80px #020617a8;padding:clamp(16px,3vw,28px)}
+.pipa-learning-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:2px solid #dbeafe;padding-bottom:14px;margin-bottom:16px}
+.pipa-learning-head h2{margin:0;color:#1e3a8a;font-size:clamp(1.25rem,3vw,1.8rem)}
+.pipa-learning-head p{margin:5px 0 0;color:#475569}
+.pipa-learning-close{border:0;background:#e2e8f0;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer}
+.pipa-learning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pipa-learning-option{display:flex;flex-direction:column;text-align:left;gap:8px;min-height:120px;border:2px solid #bfdbfe;border-radius:15px;padding:16px;background:#fff;color:#0f172a;cursor:pointer;font:inherit;transition:.15s}
+.pipa-learning-option:hover,.pipa-learning-option:focus-visible{border-color:#2563eb;transform:translateY(-2px);outline:3px solid #bfdbfe}
+.pipa-learning-option strong{font-size:1.05rem;color:#1e3a8a}.pipa-learning-option span{font-size:.9rem;color:#475569;line-height:1.45}
+.pipa-learning-content{line-height:1.55}.pipa-learning-content h3{color:#1e3a8a;margin:14px 0 5px;font-size:1.05rem}.pipa-learning-content p{margin:4px 0 10px}.pipa-learning-content ul{padding-left:22px;margin:6px 0 12px}.pipa-learning-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.pipa-learning-btn{border:0;border-radius:11px;padding:11px 16px;background:#1d4ed8;color:#fff;font:inherit;font-weight:800;cursor:pointer}.pipa-learning-btn.secondary{background:#e2e8f0;color:#0f172a}.pipa-learning-btn.orange{background:#c2410c}.pipa-learning-btn:disabled{opacity:.45;cursor:not-allowed}
+.pipa-learning-progress{height:8px;background:#dbeafe;border-radius:99px;overflow:hidden;margin:14px 0}.pipa-learning-progress span{display:block;height:100%;background:#2563eb;transition:width .2s}
+.pipa-learning-scene{background:linear-gradient(145deg,#0f172a,#1e3a8a);color:#eff6ff;border-radius:16px;padding:20px;min-height:160px;display:flex;flex-direction:column;justify-content:center}.pipa-learning-scene h3{color:#bfdbfe;margin:0 0 10px}.pipa-learning-scene p{font-size:1.05rem;margin:0}.pipa-learning-visual{margin-top:12px;padding:12px;background:#eff6ff;color:#1e3a8a;border-radius:12px;font-weight:700}
+.pipa-learning-question{background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:15px;margin:12px 0}.pipa-learning-question h3{margin:0 0 10px}.pipa-learning-answer{width:100%;text-align:left;border:1.5px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:9px;padding:10px;margin:4px 0;font:inherit;cursor:pointer}.pipa-learning-answer:disabled{cursor:default;opacity:1}.pipa-learning-feedback{padding:10px;border-radius:9px;margin-top:8px;font-weight:700}.pipa-learning-feedback.good{background:#dcfce7;color:#166534}.pipa-learning-feedback.bad{background:#fee2e2;color:#991b1b}
+.pipa-mode-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.pipa-mode-form label{display:flex;flex-direction:column;gap:5px;font-weight:700;color:#334155}.pipa-mode-form input{border:1.5px solid #94a3b8;border-radius:9px;padding:11px;font:inherit;min-width:0}
+.pipa-turn-indicator{position:sticky;top:8px;z-index:1000;display:inline-flex;gap:8px;align-items:center;padding:7px 12px;border-radius:999px;background:#eff6ff;border:2px solid #2563eb;color:#1e3a8a;font-weight:800;box-shadow:0 4px 12px #0f172a25;margin:5px}
+.pipa-player-one{color:#1d4ed8}.pipa-player-two{color:#c2410c}
+@media(max-width:640px){.pipa-learning-grid{grid-template-columns:1fr}.pipa-mode-form{grid-template-columns:1fr}.pipa-learning-shade{padding:7px}.pipa-learning-card{max-height:96vh;border-radius:15px;padding:14px}}
+/* O identificador do participante precisa permanecer visível durante a partida. */
+.pipa-turn-indicator{position:fixed;top:10px;right:10px;left:auto;z-index:10060;max-width:min(86vw,390px);white-space:normal;line-height:1.25}
+@media(max-width:640px){.pipa-turn-indicator{top:6px;right:6px;font-size:.82rem;padding:6px 9px;max-width:88vw}}

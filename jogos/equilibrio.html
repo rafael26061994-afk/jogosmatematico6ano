@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#1e3a8a" />
   <link rel="icon" href="../assets/icons/icon-192.png" />
   <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/pipa-learning.css" />
   <style>
     .hex-board {
       display: flex;
@@ -347,8 +348,8 @@
     </div>
 
     <div style="display:flex;justify-content:center;gap:14px;margin-bottom:12px;flex-wrap:wrap;">
-      <div class="badge badge-6" style="font-size:0.96rem;padding:8px 14px;">🧑‍🎓 Você: <span id="pScore">0</span> pts (<span id="pLines">0</span> linhas)</div>
-      <div class="badge badge-both" style="font-size:0.96rem;padding:8px 14px;">🤖 Computador (IA): <span id="cScore">0</span> pts (<span id="cLines">0</span> linhas)</div>
+      <div class="badge badge-6" id="pPlayerBadge" style="font-size:0.96rem;padding:8px 14px;">🧑‍🎓 Você: <span id="pScore">0</span> pts (<span id="pLines">0</span> linhas)</div>
+      <div class="badge badge-both" id="cPlayerBadge" style="font-size:0.96rem;padding:8px 14px;">🤖 Computador (IA): <span id="cScore">0</span> pts (<span id="cLines">0</span> linhas)</div>
       <div class="badge badge-7" style="font-size:0.96rem;padding:8px 14px;">Casas vazias: <span id="remCells">19</span></div>
     </div>
 
@@ -454,6 +455,8 @@
   </div>
 
   <script src="../assets/ui.js"></script>
+  <script src="../assets/pipa-learning-content.js"></script>
+  <script src="../assets/pipa-learning.js"></script>
   <script>
     const V_VALS = [1, 5, 9];
     const L_VALS = [2, 6, 7];
@@ -507,6 +510,12 @@
     }
 
     function initGame() {
+      if (window.PIPA_MODE) {
+        const pLabel = document.getElementById('pPlayerBadge');
+        const cLabel = document.getElementById('cPlayerBadge');
+        if (pLabel) pLabel.firstChild.textContent = `🔵 ${window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1'}: `;
+        if (cLabel) cLabel.firstChild.textContent = window.PIPA_MODE.ai ? '🤖 Computador (IA): ' : `🟠 ${window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : 'Jogador 2'}: `;
+      }
       cells = [];
       ROWS_LAYOUT.forEach((row, rIdx) => {
         row.forEach((c, cIdx) => {
@@ -530,6 +539,7 @@
       deck = deck.slice(0, 19);
 
       turn = 'p';
+      if (window.pipaUpdateTurn) window.pipaUpdateTurn(1);
       hoverIdx = null;
       activePointerType = null;
       touchPreviewIdx = null;
@@ -655,19 +665,24 @@
         hoverIdx = null;
         radarFocusIdx = null;
         render();
+        const local = !!window.PIPA_MODE?.local;
+        const p1 = window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1';
+        const p2 = window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : 'Jogador 2';
         let result = 'draw';
         if (playerScore > cpuScore) {
           result = 'win';
-          setStatus(`🏆 Você venceu a IA por ${playerScore} a ${cpuScore} pontos!`);
+          setStatus(`🏆 ${p1} venceu por ${playerScore} a ${cpuScore} pontos!`);
         } else if (playerScore < cpuScore) {
-          result = 'loss';
-          setStatus(`🤖 A IA venceu por ${cpuScore} a ${playerScore} pontos.`);
+          result = local ? 'draw' : 'loss';
+          setStatus(local ? `🏆 ${p2} venceu por ${cpuScore} a ${playerScore} pontos!` : `🤖 A IA venceu por ${cpuScore} a ${playerScore} pontos.`);
         } else {
           setStatus(`🤝 Empate em ${playerScore} pontos!`);
         }
         if (window.pipaEndMatch) window.pipaEndMatch({
           result,
-          detail: `Você <strong>${playerScore}</strong> pts (${playerLinesClosed} linhas) • IA <strong>${cpuScore}</strong> pts (${cpuLinesClosed} linhas)`,
+          vsAI: !local,
+          title: local ? (playerScore === cpuScore ? '🤝 Empate!' : `🏆 ${playerScore > cpuScore ? p1 : p2} venceu!`) : undefined,
+          detail: `${p1} <strong>${playerScore}</strong> pts (${playerLinesClosed} linhas) • ${local ? p2 : 'IA'} <strong>${cpuScore}</strong> pts (${cpuLinesClosed} linhas)`,
           best: bestPlay ? bestPlay.desc : '',
           rematch: initGame
         });
@@ -740,13 +755,15 @@
     }
 
     function placeAt(idx) {
-      if (gameOver || turn !== 'p' || cells[idx].tile !== null) return;
-      const sim = applyPlacementChain(idx, currentTile, 'p');
+      if (gameOver || (turn !== 'p' && !(window.PIPA_MODE?.local && turn === 'c')) || cells[idx].tile !== null) return;
+      const actor = turn;
+      const sim = applyPlacementChain(idx, currentTile, actor);
       hoverIdx = null;
       touchPreviewIdx = null;
       radarFocusIdx = null;
-      turn = 'c';
-      if (window.pipaMoveMade) window.pipaMoveMade();
+      turn = actor === 'p' ? 'c' : 'p';
+      if (actor === 'p' && window.pipaMoveMade) window.pipaMoveMade();
+      if (window.pipaUpdateTurn) window.pipaUpdateTurn(turn === 'p' ? 1 : 2);
       if (sim.chainMult > 0) {
         const expr = chainEvents[0] ? chainEvents[0].exprText : `+${sim.totalPts}`;
         if (window.pipaComboPop) window.pipaComboPop(expr, '#hexBoard');
@@ -757,16 +774,12 @@
         }
       }
 
-      if (sim.chainMult >= 2) {
-        setStatus(`⚡ REAÇÃO EM CADEIA ${sim.chainMult}×! Você ganhou +${sim.totalPts} pts! Vez da IA...`);
-      } else if (sim.chainMult === 1) {
-        setStatus(`✨ Linha completa (+${sim.totalPts} pts)! Vez da IA...`);
-      } else {
-        setStatus("Peça encaixada! Vez da IA...");
-      }
+      const nextName = turn === 'p' ? (window.pipaGetPlayerName ? window.pipaGetPlayerName(1) : 'Jogador 1') : (window.PIPA_MODE?.local ? (window.pipaGetPlayerName ? window.pipaGetPlayerName(2) : 'Jogador 2') : 'IA');
+      const prefix = sim.chainMult >= 2 ? `⚡ REAÇÃO EM CADEIA ${sim.chainMult}× (+${sim.totalPts} pts)! ` : (sim.chainMult === 1 ? `✨ Linha completa (+${sim.totalPts} pts)! ` : 'Peça encaixada! ');
+      setStatus(prefix + (window.PIPA_MODE?.local ? `Vez de ${nextName}.` : 'Vez da IA...'));
 
       nextTile();
-      if (!gameOver) setTimeout(cpuMove, 850);
+      if (!gameOver && !window.PIPA_MODE?.local) setTimeout(cpuMove, 850);
     }
 
     function evaluateMove(idx, tile, diff) {
@@ -805,6 +818,7 @@
 
       const sim = applyPlacementChain(bestIdx, currentTile, 'c');
       turn = 'p';
+      if (window.pipaUpdateTurn) window.pipaUpdateTurn(1);
       if (sim.chainMult >= 2) {
         setStatus(`🤖 A IA detonou uma Reação em Cadeia ${sim.chainMult}× (+${sim.totalPts} pts)! Sua vez!`);
       } else if (sim.chainMult === 1) {
@@ -1020,7 +1034,7 @@
     }
 
     function setStatus(msg) { document.getElementById("statusBanner").textContent = msg; }
-    initGame();
+    window.pipaGameReady(initGame);
   </script>
 </body>
 </html>

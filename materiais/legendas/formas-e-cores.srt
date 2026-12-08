@@ -1,0 +1,106 @@
+1
+00:00:00,000 --> 00:00:03,000
+Olá!
+
+2
+00:00:03,000 --> 00:00:07,000
+Neste vídeo vamos aprender Formas e Cores.
+
+3
+00:00:07,000 --> 00:00:16,000
+Encaixar os 21 poliominós de cada
+participante no tabuleiro, conquistando a
+
+4
+00:00:16,000 --> 00:00:21,000
+Observe o tabuleiro, acompanhe as jogadas
+e pense nas possibilidades.
+
+5
+00:00:22,000 --> 00:00:26,000
+Formas e Cores é um jogo de encaixe.
+
+6
+00:00:26,000 --> 00:00:31,000
+Cada participante recebe vinte e uma peças
+feitas de quadradinhos.
+
+7
+00:00:31,000 --> 00:00:41,000
+O tabuleiro padrão tem vinte e duas linhas
+e vinte e duas colunas, totalizando
+
+8
+00:00:45,000 --> 00:00:52,000
+O Azul começa no canto superior esquerdo e
+o Vermelho no canto inferior direito.
+
+9
+00:00:52,000 --> 00:01:04,000
+Depois da primeira peça, cada nova peça da
+sua cor precisa tocar outra pela quina
+
+10
+00:01:08,000 --> 00:01:11,000
+Escolha uma peça do inventário.
+
+11
+00:01:11,000 --> 00:01:16,000
+Você pode girar ou espelhar para testar
+outras orientações.
+
+12
+00:01:16,000 --> 00:01:23,000
+Clique numa posição para visualizar a
+prévia e confira se ela é válida.
+
+13
+00:01:23,000 --> 00:01:28,000
+Só depois clique em confirmar para ocupar
+as casas.
+
+14
+00:01:30,000 --> 00:01:33,000
+A área conta os quadradinhos ocupados.
+
+15
+00:01:33,000 --> 00:01:36,000
+O perímetro conta os lados externos.
+
+16
+00:01:36,000 --> 00:01:41,000
+Duas peças podem ter a mesma área e
+perímetros diferentes.
+
+17
+00:01:41,000 --> 00:01:48,000
+Por exemplo, Tet-O e Tet-I têm área
+quatro, mas perímetros oito e dez.
+
+18
+00:01:51,000 --> 00:02:00,000
+Observe as missões de isoperimetria e
+procure encaixes que aumentem sua área sem
+
+19
+00:02:00,000 --> 00:02:07,000
+Quando os dois lados não conseguirem mais
+jogar, vence quem cobriu mais casas.
+
+20
+00:02:07,000 --> 00:02:10,000
+Bom encaixe!
+
+21
+00:02:12,000 --> 00:02:19,000
+Agora você já conhece o objetivo e as
+regras principais de Formas e Cores.
+
+22
+00:02:19,000 --> 00:02:32,000
+Antes da partida oficial, experimente o
+modo Aprender Jogando, confira as
+
+23
+00:02:32,000 --> 00:02:35,000
+Boa partida!

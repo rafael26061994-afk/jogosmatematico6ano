@@ -1,0 +1,112 @@
+1
+00:00:00,000 --> 00:00:03,000
+Olá!
+
+2
+00:00:03,000 --> 00:00:06,000
+Neste vídeo vamos aprender Decifrando
+Códigos.
+
+3
+00:00:06,000 --> 00:00:16,000
+Descobrir os números das quatro peças
+ocultas do outro participante, usando a
+
+4
+00:00:16,000 --> 00:00:21,000
+Observe o tabuleiro, acompanhe as jogadas
+e pense nas possibilidades.
+
+5
+00:00:22,000 --> 00:00:25,000
+Bem-vindo ao Decifrando Códigos!
+
+6
+00:00:25,000 --> 00:00:30,000
+Cada participante tem quatro peças
+secretas em ordem crescente.
+
+7
+00:00:30,000 --> 00:00:34,000
+Os números vão de zero a onze.
+
+8
+00:00:34,000 --> 00:00:42,000
+Sua missão é descobrir as quatro peças do
+adversário antes que ele descubra as suas.
+
+9
+00:00:43,000 --> 00:00:48,000
+Observe as peças reveladas e a posição da
+peça oculta.
+
+10
+00:00:48,000 --> 00:00:59,000
+Uma peça precisa ser maior que a peça
+revelada à sua esquerda e menor que a peça
+
+11
+00:00:59,000 --> 00:01:03,000
+A cor também ajuda a eliminar valores
+repetidos.
+
+12
+00:01:06,000 --> 00:01:16,000
+Na Grade Zebra, marque os números que
+podem servir e elimine os que entram em
+
+13
+00:01:16,000 --> 00:01:22,000
+Observe a paridade, os valores já
+conhecidos e a ordem da fileira.
+
+14
+00:01:22,000 --> 00:01:25,000
+Não tenha pressa para chutar.
+
+15
+00:01:28,000 --> 00:01:33,000
+Clique em uma peça oculta, escolha um
+número e confira.
+
+16
+00:01:33,000 --> 00:01:36,000
+Se acertar, a peça será revelada.
+
+17
+00:01:36,000 --> 00:01:40,000
+Você pode continuar tentando ou encerrar o
+turno.
+
+18
+00:01:40,000 --> 00:01:47,000
+Se errar, a peça-pista do turno será
+revelada e a vez passará ao adversário.
+
+19
+00:01:51,000 --> 00:01:58,000
+O primeiro participante que descobrir as
+quatro peças secretas da outra fileira
+
+20
+00:01:58,000 --> 00:02:05,000
+Quando só existir um número possível, você
+terá acertado por dedução, não por sorte.
+
+21
+00:02:05,000 --> 00:02:08,000
+Use as pistas e boa investigação!
+
+22
+00:02:12,000 --> 00:02:19,000
+Agora você já conhece o objetivo e as
+regras principais de Decifrando Códigos.
+
+23
+00:02:19,000 --> 00:02:32,000
+Antes da partida oficial, experimente o
+modo Aprender Jogando, confira as
+
+24
+00:02:32,000 --> 00:02:35,000
+Boa partida!

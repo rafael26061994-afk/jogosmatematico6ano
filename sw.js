@@ -1,13 +1,16 @@
-/* Service worker v13: funciona offline depois da 1ª visita.
+/* Service worker v14: funciona offline depois da 1ª visita.
    HTML e scripts: rede primeiro (sempre a versão mais nova quando há internet),
    com a cópia salva como reserva quando não há conexão. */
-const CACHE_NAME = 'pipa-6ano-v13';
+const CACHE_NAME = 'pipa-6ano-v14';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/style.css',
   './assets/ui.js',
+  './assets/pipa-learning.css',
+  './assets/pipa-learning.js',
+  './assets/pipa-learning-content.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/icon-maskable-512.png',

@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#1e3a8a" />
   <link rel="icon" href="../assets/icons/icon-192.png" />
   <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/pipa-learning.css" />
   <style>
     .bg-board {
       background: #78350f;
@@ -419,6 +420,8 @@
   </div>
 
   <script src="../assets/ui.js"></script>
+  <script src="../assets/pipa-learning-content.js"></script>
+  <script src="../assets/pipa-learning.js"></script>
   <script>
     let pts = [];
     let bar = { w: 0, b: 0 };
@@ -482,6 +485,13 @@
       rolledPair = [];
       diceMoves = [];
       turn = 'w';
+      if (window.pipaUpdateTurn) window.pipaUpdateTurn(1);
+      const wLabel=document.querySelector('.panel strong');
+      const n1=window.pipaGetPlayerName?window.pipaGetPlayerName(1):'Jogador 1';
+      const n2=window.PIPA_MODE?.local?(window.pipaGetPlayerName?window.pipaGetPlayerName(2):'Jogador 2'):'Computador (IA)';
+      if (wLabel) wLabel.textContent = `⚪ ${n1} (Brancas):`;
+      const labelLine=document.querySelector('.panel div:first-child');
+      if (labelLine) labelLine.innerHTML = `⚪ <strong>${n1} (Brancas):</strong> <span id="offW">0</span>/<span class="totalPieces">${totalPieces}</span> retiradas &nbsp;|&nbsp; 🟣 <strong>${n2} (Roxas):</strong> <span id="offB">0</span>/<span class="totalPieces">${totalPieces}</span> retiradas`;
       selectedPt = null;
       gameOver = false;
       document.getElementById("btnRoll").disabled = false;
@@ -781,12 +791,19 @@
         setStatus(`Dados: ${d1} e ${d2}. Clique em uma peça sua para mover.`);
       }
 
-      if (turn === 'w') {
-        if (bar.w > 0) selectedPt = 'bar';
-        if (!hasAnyLegalMove('w')) {
-          if (window.playSfx) window.playSfx('error');
+      const roller = window.PIPA_MODE?.local ? turn : 'w';
+      if (bar[roller] > 0) selectedPt = 'bar';
+      if (!hasAnyLegalMove(roller)) {
+        if (window.playSfx) window.playSfx('error');
+        diceMoves = [];
+        if (window.PIPA_MODE?.local) {
+          turn = roller === 'w' ? 'b' : 'w';
+          if (window.pipaUpdateTurn) window.pipaUpdateTurn(turn === 'w' ? 1 : 2);
+          document.getElementById('btnRoll').disabled = false;
+          renderDiceArea();
+          setStatus(`Sem movimentos possíveis com ${d1} e ${d2}. Vez de ${turn==='w'?(window.pipaGetPlayerName?window.pipaGetPlayerName(1):'Jogador 1'):(window.pipaGetPlayerName?window.pipaGetPlayerName(2):'Jogador 2')}.`);
+        } else {
           setStatus(`Sem movimentos possíveis com ${d1} e ${d2}! Passando a vez para a IA...`);
-          diceMoves = [];
           setTimeout(startCpuTurn, 1300);
         }
       }
@@ -839,23 +856,24 @@
     }
 
     function handlePointClick(pt) {
-      if (turn !== 'w' || diceMoves.length === 0 || gameOver) return;
-      if (bar.w > 0) {
+      const color = window.PIPA_MODE?.local ? turn : 'w';
+      if ((turn !== 'w' && !window.PIPA_MODE?.local) || diceMoves.length === 0 || gameOver) return;
+      if (bar[color] > 0) {
         selectedPt = 'bar';
-        const t = getLegalTargets('w', 'bar').find(x => x.dest === pt);
-        if (t) executeMove('w', 'bar', pt, t.die);
+        const t = getLegalTargets(color, 'bar').find(x => x.dest === pt);
+        if (t) executeMove(color, 'bar', pt, t.die);
         return;
       }
 
       if (selectedPt !== null) {
-        const t = getLegalTargets('w', selectedPt).find(x => x.dest === pt);
+        const t = getLegalTargets(color, selectedPt).find(x => x.dest === pt);
         if (t) {
-          executeMove('w', selectedPt, pt, t.die);
+          executeMove(color, selectedPt, pt, t.die);
           return;
         }
       }
 
-      if (pts[pt].color === 'w' && pts[pt].count > 0) {
+      if (pts[pt].color === color && pts[pt].count > 0) {
         if (window.playSfx) window.playSfx('click');
         selectedPt = pt;
         render();
@@ -863,9 +881,10 @@
     }
 
     function bearOffSelected() {
-      if (turn !== 'w' || selectedPt === null) return;
-      const t = getLegalTargets('w', selectedPt).find(x => x.dest === 'off');
-      if (t) executeMove('w', selectedPt, 'off', t.die);
+      if ((turn !== 'w' && !window.PIPA_MODE?.local) || selectedPt === null) return;
+      const color = window.PIPA_MODE?.local ? turn : 'w';
+      const t = getLegalTargets(color, selectedPt).find(x => x.dest === 'off');
+      if (t) executeMove(color, selectedPt, 'off', t.die);
     }
 
     function executeMove(color, fromPt, destPt, dieUsed) {
@@ -909,19 +928,37 @@
 
       if (off[color] >= totalPieces) {
         gameOver = true;
-        setStatus(color === 'w'
-          ? `🏆 Você retirou as ${totalPieces} peças primeiro!`
-          : `🤖 A IA retirou as ${totalPieces} peças primeiro!`);
+        const local = !!window.PIPA_MODE?.local;
+        const n1=window.pipaGetPlayerName?window.pipaGetPlayerName(1):'Jogador 1';
+        const n2=window.pipaGetPlayerName?window.pipaGetPlayerName(2):'Jogador 2';
+        const winnerName = color === 'w' ? n1 : (local ? n2 : 'Computador (IA)');
+        setStatus(`🏆 ${winnerName} retirou as ${totalPieces} peças primeiro!`);
         if (window.pipaEndMatch) window.pipaEndMatch({
-          result: color === 'w' ? 'win' : 'loss',
-          detail: `Peças retiradas: você <strong>${off.w}</strong> • IA <strong>${off.b}</strong> (de ${totalPieces})`,
-          best: capturesThisMatch ? `Você capturou ${capturesThisMatch} peça(s) da IA nesta partida.` : '',
+          result: color === 'w' ? 'win' : (local ? 'draw' : 'loss'),
+          vsAI: !local,
+          title: local ? `🏆 ${winnerName} venceu!` : (color === 'w' ? '🏆 Vitória!' : '🤖 Desta vez a IA venceu'),
+          detail: `Peças retiradas: ${n1} <strong>${off.w}</strong> • ${local?n2:'IA'} <strong>${off.b}</strong> (de ${totalPieces})`,
+          best: capturesThisMatch ? `Você capturou ${capturesThisMatch} peça(s) adversárias nesta partida.` : '',
           rematch: initBoard
         });
         return;
       }
 
-      if (turn === 'w') {
+      const local = !!window.PIPA_MODE?.local;
+      const activeColor = local ? turn : 'w';
+      if (local && color === activeColor) {
+        if (diceMoves.length === 0 || !hasAnyLegalMove(activeColor)) {
+          diceMoves = [];
+          selectedPt = null;
+          turn = activeColor === 'w' ? 'b' : 'w';
+          if (window.pipaUpdateTurn) window.pipaUpdateTurn(turn === 'w' ? 1 : 2);
+          document.getElementById('btnRoll').disabled = false;
+          renderDiceArea(); render();
+          setStatus(`Turno concluído. Vez de ${turn==='w'?(window.pipaGetPlayerName?window.pipaGetPlayerName(1):'Jogador 1'):(window.pipaGetPlayerName?window.pipaGetPlayerName(2):'Jogador 2')}.`);
+        } else {
+          setStatus(`${captured ? '💥 Capturou uma peça! ' : ''}Dados restantes: [${diceMoves.join(', ')}].`);
+        }
+      } else if (!local && color === 'w') {
         if (diceMoves.length === 0 || !hasAnyLegalMove('w')) {
           diceMoves = [];
           renderDiceArea();
@@ -1018,10 +1055,14 @@
       computeStats();
       renderPrimePanel();
 
-      const legalDests = (turn === 'w' && selectedPt !== null && diceMoves.length > 0)
-        ? getLegalTargets('w', selectedPt).map(x => x.dest)
+      const activeColor = window.PIPA_MODE?.local ? turn : 'w';
+      const canAct = window.PIPA_MODE?.local || turn === 'w';
+      const legalDests = (canAct && selectedPt !== null && diceMoves.length > 0)
+        ? getLegalTargets(activeColor, selectedPt).map(x => x.dest)
         : [];
       document.getElementById("btnBearOff").style.display = legalDests.includes('off') ? 'inline-block' : 'none';
+      document.getElementById('btnRoll').disabled = gameOver || diceMoves.length > 0 || (!window.PIPA_MODE?.local && turn === 'b');
+      if (window.PIPA_MODE?.local && window.pipaUpdateTurn) window.pipaUpdateTurn(turn === 'w' ? 1 : 2);
 
       const primeSets = getPrimePointSets();
       renderQuadrant("quadTopLeft",  [13,14,15,16,17,18], legalDests, primeSets);
@@ -1092,7 +1133,7 @@
         `, { before: 'drawerSecMatch' });
       }, 120);
     });
-    initBoard();
+    window.pipaGameReady(initBoard);
   </script>
 </body>
 </html>

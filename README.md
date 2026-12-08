@@ -67,3 +67,45 @@ Website completo e autônomo com os **7 jogos digitais do 6º Ano** (Componente 
 - **Girar e espelhar com retorno visual:** a miniatura da peça selecionada é atualizada no inventário, e a prévia no tabuleiro acompanha cada transformação. A faixa de status também informa qual transformação foi aplicada.
 - **Seleção segura:** trocar de peça limpa a posição selecionada anteriormente, evitando confirmar sem querer a posição de outra peça.
 - **Cache offline v13:** o service worker usa um novo identificador de cache para substituir os arquivos da v12 em aparelhos instalados.
+
+
+## 🪁 Atualização v14 — Aprendizagem guiada e dois participantes
+
+### O que foi acrescentado
+- **Tela inicial comum em cada jogo:** antes de iniciar, o estudante encontra Aprenda a Jogar, Assista ao Vídeo Explicativo, Aprender Jogando, Desafio de Compreensão e a escolha para começar a partida.
+- **Modalidades em todos os sete jogos:** jogar contra a IA original ou jogar contra outro aluno no mesmo dispositivo, com nomes opcionais e indicador permanente de turno.
+- **Adaptação das mecânicas, sem substituir os jogos:**
+  - Let's Go: reaproveita a modalidade local já existente no jogo e conecta os nomes/indicador da nova tela.
+  - Decifrando Códigos: os participantes alternam o papel de investigador; cada um mantém o próprio código e tenta descobrir as quatro peças do outro.
+  - Gamão: os dois lados do tabuleiro podem ser controlados localmente; dados, movimentos legais, capturas, barra e retirada permanecem na regra original.
+  - Equilíbrio: alterna a vez entre os dois lados do mesmo tabuleiro hexagonal, preservando as 19 peças, pontuação e reações em cadeia.
+  - Formas e Cores: alterna os inventários azul/vermelho, mantendo poliominós, giro, espelhamento, confirmação, regra de quinas e cálculo de área/perímetro.
+  - Quatro Elementos: dois alunos controlam, alternadamente, duas posições cada uma das quatro posições originais; as treze rodadas e os cálculos dos altares continuam os mesmos. O resultado soma as duas posições de cada participante.
+  - Mancala: cada aluno controla uma fileira de seis covas, mantendo semeadura, captura, volta pelo tabuleiro, jogada bônus e comparação dos armazéns.
+- **Materiais para aprender:** sete tutoriais textuais, sete roteiros narrados em cenas e sete arquivos SRT.
+- **Desafio de compreensão:** cinco perguntas específicas por jogo (três de regras e duas situações práticas), com feedback e explicação da resposta.
+- **Aprender Jogando:** duas situações práticas específicas por jogo, com tentativa e retorno imediato, sem alterar o placar de partidas oficiais.
+- **Narração de apoio no navegador:** a área de roteiro permite ouvir cada cena com a síntese de voz disponível, avançar/voltar, pausar e retomar a narração.
+- **Cache offline:** service worker atualizado para v14 e inclui os novos módulos pedagógicos.
+
+### Materiais adicionados
+- `assets/pipa-learning.js` — menu, tutoriais, roteiros, desafios, seleção de modo e indicador de turno.
+- `assets/pipa-learning-content.js` — conteúdos específicos dos sete jogos.
+- `assets/pipa-learning.css` — interface responsiva das novas áreas.
+- `materiais/roteiros/` — sete roteiros de produção com narração pt-BR, cenas, textos na tela, imagens/animações e orientações.
+- `materiais/legendas/` — sete arquivos de legenda `.srt`.
+
+### Limites e transparência da entrega
+- **Vídeos MP4:** não foram renderizados. A ferramenta disponível nesta execução não produz arquivos de vídeo completos com narração, animações e edição. O site apresenta o roteiro por cenas e pode reproduzir a narração por síntese de voz do navegador; os roteiros e SRTs permitem gravar e editar os vídeos reais depois.
+- **Treino interativo:** a área Aprender Jogando oferece duas situações práticas clicáveis e feedback, mas ainda não é um simulador completo que controla o tabuleiro real de cada jogo passo a passo. Essa integração exigiria um modo de treino nativo separado para cada motor de jogo, com isolamento e restauração do estado da partida.
+- **Testes de navegador:** a verificação sintática dos módulos e scripts inline dos sete HTMLs foi concluída. A navegação automatizada do navegador foi bloqueada pelo ambiente local (`ERR_BLOCKED_BY_ADMINISTRATOR`), portanto não foi possível validar visualmente nem executar partidas completas de ponta a ponta nesta sessão. O pacote não declara esses testes como aprovados.
+- **Revisão em aparelhos físicos:** ainda necessária para confirmar toque, leitura e layout em celulares e tablets reais, além de conferir as regras com a turma/professor.
+
+## 🚀 Publicação da v14 no GitHub Pages
+
+1. Faça backup do repositório atual.
+2. Extraia `Laboratorio_Digital_PIPA_atualizado.zip`.
+3. Envie o conteúdo da pasta `jogosmatematico6ano-main` para a raiz do repositório, preservando a estrutura `assets/`, `jogos/` e `materiais/`.
+4. Faça commit na branch publicada pelo GitHub Pages. Não publique apenas a pasta `materiais/` ou apenas os arquivos HTML.
+5. Após o deploy, abra cada um dos sete jogos e confira primeiro a tela de escolha de modalidade e os nomes dos participantes.
+6. Em aparelhos que mantêm a versão anterior em cache, atualize a página com conexão à internet; o service worker v14 troca o cache antigo na ativação.
